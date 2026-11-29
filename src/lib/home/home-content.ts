@@ -28,8 +28,7 @@ export {
 export const homeContentQueryOptions = queryOptions({
   queryKey: ['home-content'],
   queryFn: () => fetchHomeContent(),
-  // Loader seeds the cache; skip focus refetches that flash empty hero/About defaults.
-  // Mount refetch is gated in useHomeContent when hero.imageUrl is still empty.
+  // Index loader seeds the cache; skip remount/focus refetches (no default stand-in).
   staleTime: Infinity,
   refetchOnMount: false,
   refetchOnWindowFocus: false,

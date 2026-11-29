@@ -2,7 +2,7 @@
   position: relative;
   background: var(--bt-forest);
 }
-/* Hold layout while home_content loads so we never flash the bundled default. */
+/* Forest frame holds aspect while URL is missing; SSR emits `.is-ready` once D1 has a photo. */
 .hero-photo-frame {
   position: relative;
   aspect-ratio: 3 / 2;
@@ -17,6 +17,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Hidden only while swapping photos client-side; first paint uses `.is-ready`. */
   opacity: 0;
   transition: opacity calc(var(--bt-duration) * 3) ease-out;
 }

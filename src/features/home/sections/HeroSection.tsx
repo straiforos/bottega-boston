@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { Display, Stamp } from '@/design-system/bottega-f5161c';
 import { useStaffSession } from '@/hooks/useStaffSession';
 import { lines } from '@/lib/home/home-content';
@@ -15,20 +15,19 @@ export function Broken({ text }: { text: string }) {
 }
 
 export function HeroSection() {
-  const { data: home, homeFromServer, isFetchedAfterMount } = useHomeContent();
+  const { data: home } = useHomeContent();
   const { isAdmin } = useStaffSession();
-  // Never paint bundled defaults as a stand-in for a staff-configured photo.
-  // CI prerender has no D1 (`homeFromServer` false) — keep the forest frame;
-  // live SSR and post-fetch client paint the real URL (and fade it in).
   const hero = home.hero;
-  // Photo only from D1 via SSR/loader — never paint an empty or bundled stand-in.
-  const imageUrl =
-    (homeFromServer || isFetchedAfterMount) && hero.imageUrl.trim() ? hero.imageUrl : null;
-  const [photoReady, setPhotoReady] = useState(false);
+  // D1-only URL from the index loader — empty means no photo (never a bundled stand-in).
+  const imageUrl = hero.imageUrl.trim() || null;
+  // SSR emits `is-ready` so the DB photo is visible before hydrate.
+  const [photoReady, setPhotoReady] = useState(() => Boolean(imageUrl));
+  const [paintedUrl, setPaintedUrl] = useState(imageUrl);
 
-  useEffect(() => {
-    setPhotoReady(false);
-  }, [imageUrl]);
+  if (imageUrl !== paintedUrl) {
+    setPaintedUrl(imageUrl);
+    setPhotoReady(!imageUrl);
+  }
 
   const imgRef = useCallback((node: HTMLImageElement | null) => {
     if (node?.complete && node.naturalWidth > 0) setPhotoReady(true);
