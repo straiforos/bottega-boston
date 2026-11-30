@@ -60,6 +60,8 @@ export interface OfferingCard {
   linkLabel: string;
   linkHref: string;
   stamp: string;
+  /** Optional href for the corner stamp (e.g. `/menu?section=catering`). */
+  stampHref: string;
 }
 
 export interface HomeContent {
@@ -110,6 +112,7 @@ export const defaultHomeContent: HomeContent = {
       linkLabel: 'Catering menu',
       linkHref: '/menu?section=catering',
       stamp: 'Catering\nmenu',
+      stampHref: '/menu?section=catering',
     },
     {
       shape: 'arch',
@@ -124,6 +127,7 @@ export const defaultHomeContent: HomeContent = {
       linkLabel: 'Food menu',
       linkHref: '/menu',
       stamp: '',
+      stampHref: '',
     },
     {
       shape: 'rect',
@@ -138,6 +142,7 @@ export const defaultHomeContent: HomeContent = {
       linkLabel: 'Explore the market',
       linkHref: `mailto:${links.email}?subject=Il%20Mercatino%20inquiry`,
       stamp: '',
+      stampHref: '',
     },
   ],
 };
@@ -176,6 +181,12 @@ export function validateCard(card: OfferingCard): string | null {
     if (!card.badge.trim()) return 'Add a label before linking it.';
     const badgeProblem = hrefIssue(badgeHref, 'Label links');
     if (badgeProblem) return badgeProblem;
+  }
+  const stampHref = (card.stampHref ?? '').trim();
+  if (stampHref) {
+    if (!card.stamp.trim()) return 'Add stamp text before linking it.';
+    const stampProblem = hrefIssue(stampHref, 'Stamp links');
+    if (stampProblem) return stampProblem;
   }
   if (!card.imageAlt.trim()) return 'Describe the photo for people using screen readers.';
   if (!card.linkLabel.trim()) return 'Add a link label.';

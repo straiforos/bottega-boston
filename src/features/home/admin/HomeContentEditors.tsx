@@ -493,6 +493,7 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
         imageUrl: url ?? d.imageUrl,
         linkHref: d.linkHref.trim(),
         badgeHref: d.badge.trim() ? (d.badgeHref ?? '').trim() : '',
+        stampHref: d.stamp.trim() ? (d.stampHref ?? '').trim() : '',
       })}
       fields={(d, set, disabled) => {
         const menuLink = isMenuHref(d.linkHref);
@@ -503,6 +504,12 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
         const badgeNone = hasBadge && !badgeHref;
         const badgeCustom = hasBadge && !badgeNone && !badgeMenuLink;
         const badgeSelection = badgeMenuLink ? selectionFromMenuHref(badgeHref, menuSections) : 'catering';
+        const hasStamp = Boolean(d.stamp.trim());
+        const stampHref = (d.stampHref ?? '').trim();
+        const stampMenuLink = hasStamp && isMenuHref(stampHref);
+        const stampNone = hasStamp && !stampHref;
+        const stampCustom = hasStamp && !stampNone && !stampMenuLink;
+        const stampSelection = stampMenuLink ? selectionFromMenuHref(stampHref, menuSections) : 'catering';
         return (
           <>
             <fieldset className="home-edit-choices" disabled={disabled}>
@@ -649,8 +656,68 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
               hint="Leave empty for no stamp. Use | for a line break."
               value={toBar(d.stamp)}
               disabled={disabled}
-              onChange={(e) => set({ ...d, stamp: fromBar(e.target.value) })}
+              onChange={(e) => {
+                const stamp = fromBar(e.target.value);
+                set({ ...d, stamp, stampHref: stamp.trim() ? (d.stampHref ?? '') : '' });
+              }}
             />
+            {hasStamp ? (
+              <>
+                <fieldset className="home-edit-choices" disabled={disabled}>
+                  <legend className="bt-field__label">Stamp link (optional)</legend>
+                  <Radio name={`stamp-kind-${n}`} checked={stampNone} onChange={() => set({ ...d, stampHref: '' })}>
+                    No link
+                  </Radio>
+                  <Radio
+                    name={`stamp-kind-${n}`}
+                    checked={stampMenuLink}
+                    onChange={() => set({ ...d, stampHref: menuHrefForSelection('catering', menuSections) })}
+                  >
+                    Menu section
+                  </Radio>
+                  <Radio
+                    name={`stamp-kind-${n}`}
+                    checked={stampCustom}
+                    onChange={() =>
+                      set({
+                        ...d,
+                        stampHref: stampHref.startsWith('/menu') ? '/order' : stampHref || '/order',
+                      })
+                    }
+                  >
+                    Custom URL
+                  </Radio>
+                </fieldset>
+                {stampMenuLink ? (
+                  <label className="bt-field">
+                    <span className="bt-field__label">Stamp menu section</span>
+                    <select
+                      className="bt-field__control"
+                      disabled={disabled}
+                      value={stampSelection === 'catering' ? 'catering' : stampSelection === 'all' ? 'all' : stampSelection}
+                      onChange={(e) => set({ ...d, stampHref: menuHrefForSelection(e.target.value, menuSections) })}
+                    >
+                      <option value="all">All dishes</option>
+                      <option value="catering">Catering</option>
+                      {diningSections.map((section) => (
+                        <option key={section.id} value={section.id}>
+                          {section.name.split(' (')[0]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                {stampCustom ? (
+                  <TextField
+                    label="Stamp URL"
+                    hint="e.g. /menu?section=catering, /order, or https://…. mailto: is for emails only."
+                    value={d.stampHref ?? ''}
+                    disabled={disabled}
+                    onChange={(e) => set({ ...d, stampHref: e.target.value })}
+                  />
+                ) : null}
+              </>
+            ) : null}
           </>
         );
       }}

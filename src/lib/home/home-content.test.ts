@@ -45,6 +45,24 @@ describe('home content', () => {
     expect(c.badge).toBe('Catering');
     expect(c.badgeHref).toBe('/menu?section=catering');
   });
+  it('allows an optional stamp link to a menu section', () => {
+    expect(
+      validateCard({
+        ...defaultHomeContent.cards[0],
+        stamp: 'Catering\nmenu',
+        stampHref: '/menu?section=catering',
+      }),
+    ).toBeNull();
+  });
+  it('rejects a stamp link without stamp text', () => {
+    expect(validateCard({ ...defaultHomeContent.cards[0], stamp: '', stampHref: '/menu?section=catering' })).not.toBeNull();
+  });
+  it('merges stored stampHref onto a card', () => {
+    const c = mergeHomeContent([
+      { key: 'card-1', data: { stamp: 'Catering|menu', stampHref: '/menu?section=catering' } },
+    ]).cards[0];
+    expect(c.stampHref).toBe('/menu?section=catering');
+  });
   it('allows hiding the hero stamp', () => {
     const h = mergeHomeContent([
       {

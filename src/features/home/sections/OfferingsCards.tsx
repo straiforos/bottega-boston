@@ -1,12 +1,12 @@
 import { createLink } from '@tanstack/react-router';
-import type { AnchorHTMLAttributes } from 'react';
+import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { Button, Card, Display, PillLabel, Serif, Stamp } from '@/design-system/bottega-f5161c';
 import { cardInk, type OfferingCard } from '@/lib/home/home-content';
 import { CardEditor } from '../admin/HomeContentEditors';
 import { Broken } from './HeroSection';
 
 const OfferingButton = createLink(Button);
-const OfferingBadgeAnchor = createLink('a');
+const OfferingAnchor = createLink('a');
 const slotClass = ['offering-coffee', 'offering-food', 'offering-market'];
 
 /** Parse a staff-authored in-site href into router `to` / `search` / `hash`. */
@@ -27,6 +27,40 @@ function parseInSiteHref(href: string): {
     search: Object.keys(search).length ? search : undefined,
     hash: isMenu ? undefined : url.hash ? url.hash.slice(1) : undefined,
   };
+}
+
+/** Wrap badge/stamp content in an in-site or absolute link when staff set an href. */
+function OfferingHref({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+  const value = href.trim();
+  if (value.startsWith('/') && !value.startsWith('//')) {
+    const { to, search, hash } = parseInSiteHref(value);
+    return (
+      <OfferingAnchor
+        className={className}
+        to={to}
+        search={search}
+        hash={hash}
+        resetScroll={to === '/menu' && Boolean(search?.section) ? false : undefined}
+      >
+        {children}
+      </OfferingAnchor>
+    );
+  }
+  if (value.startsWith('#')) {
+    return (
+      <OfferingAnchor className={className} to="/" hash={value.slice(1)}>
+        {children}
+      </OfferingAnchor>
+    );
+  }
+  const external = value.startsWith('https://');
+  const props: AnchorHTMLAttributes<HTMLAnchorElement> = {
+    className,
+    href: value,
+    target: external ? '_blank' : undefined,
+    rel: external ? 'noopener noreferrer' : undefined,
+  };
+  return <a {...props}>{children}</a>;
 }
 
 function OfferingLink({ card }: { card: OfferingCard }) {
@@ -83,39 +117,35 @@ function OfferingBadge({ card }: { card: OfferingCard }) {
   if (!label) return null;
   const pill = <PillLabel variant={ink === 'cream' ? 'mustard' : 'forest'}>{label}</PillLabel>;
   const href = (card.badgeHref ?? '').trim();
-  if (!href) return pill;
+  return href ? (
+    <OfferingHref href={href} className="offering-badge-link">
+      {pill}
+    </OfferingHref>
+  ) : (
+    pill
+  );
+}
 
-  if (href.startsWith('/') && !href.startsWith('//')) {
-    const { to, search, hash } = parseInSiteHref(href);
-    return (
-      <OfferingBadgeAnchor
-        className="offering-badge-link"
-        to={to}
-        search={search}
-        hash={hash}
-        resetScroll={to === '/menu' && Boolean(search?.section) ? false : undefined}
-      >
-        {pill}
-      </OfferingBadgeAnchor>
-    );
-  }
-
-  if (href.startsWith('#')) {
-    return (
-      <OfferingBadgeAnchor className="offering-badge-link" to="/" hash={href.slice(1)}>
-        {pill}
-      </OfferingBadgeAnchor>
-    );
-  }
-
-  const external = href.startsWith('https://');
-  const props: AnchorHTMLAttributes<HTMLAnchorElement> = {
-    className: 'offering-badge-link',
-    href,
-    target: external ? '_blank' : undefined,
-    rel: external ? 'noopener noreferrer' : undefined,
-  };
-  return <a {...props}>{pill}</a>;
+function OfferingStamp({ card }: { card: OfferingCard }) {
+  const text = card.stamp.trim();
+  if (!text) return null;
+  const stamp = (
+    <Stamp size="sm">
+      <Broken text={card.stamp} />
+    </Stamp>
+  );
+  const href = (card.stampHref ?? '').trim();
+  return (
+    <div className="catering-stamp">
+      {href ? (
+        <OfferingHref href={href} className="offering-stamp-link">
+          {stamp}
+        </OfferingHref>
+      ) : (
+        stamp
+      )}
+    </div>
+  );
 }
 
 function Offering({ card, index, isAdmin }: { card: OfferingCard; index: number; isAdmin: boolean }) {
@@ -149,13 +179,7 @@ function Offering({ card, index, isAdmin }: { card: OfferingCard; index: number;
         )}
         <OfferingLink card={card} />
       </Card>
-      {card.stamp.trim() && (
-        <div className="catering-stamp">
-          <Stamp size="sm">
-            <Broken text={card.stamp} />
-          </Stamp>
-        </div>
-      )}
+      <OfferingStamp card={card} />
       {isAdmin && <CardEditor index={index} card={card} />}
     </article>
   );

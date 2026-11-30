@@ -73,6 +73,19 @@
   top: calc(-1 * var(--bt-space-xl));
   right: calc(-1 * var(--bt-space-lg));
 }
+.offering-stamp-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 50%;
+}
+.offering-stamp-link:hover .bt-stamp {
+  filter: brightness(1.06);
+}
+.offering-stamp-link:focus-visible {
+  outline: var(--bt-border-thick) solid var(--bt-mustard);
+  outline-offset: 2px;
+}
 /* Media fills leftover pin height; min-height:0 so short pins don’t clip the CTA. */
 .offering-media {
   position: relative;
