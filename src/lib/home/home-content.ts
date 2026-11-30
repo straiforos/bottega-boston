@@ -6,6 +6,7 @@ export {
   CARD_VARIANTS,
   cardInk,
   defaultHomeContent,
+  hrefIssue,
   isSafeHref,
   lines,
   mergeHomeContent,

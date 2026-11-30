@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardInk, defaultHomeContent, mergeHomeContent, validateCard, validateHero } from './home-shared';
+import { cardInk, defaultHomeContent, hrefIssue, mergeHomeContent, validateCard, validateHero } from './home-shared';
 
 describe('home content', () => {
   it('keeps exactly three cards', () => {
@@ -16,6 +16,15 @@ describe('home content', () => {
   });
   it('rejects unsafe links', () => {
     expect(validateCard({ ...defaultHomeContent.cards[0], linkHref: 'javascript:alert(1)' })).not.toBeNull();
+  });
+  it('rejects mailto: used with a web URL', () => {
+    const message = hrefIssue('mailto:https://eatbottega.com');
+    expect(message).toMatch(/email addresses, not web URLs/i);
+    expect(validateCard({ ...defaultHomeContent.cards[0], linkHref: 'mailto:www.example.com' })).toMatch(/email addresses, not web URLs/i);
+  });
+  it('allows mailto: with an email and query', () => {
+    expect(hrefIssue('mailto:ciao@eatbottega.com?subject=Hello')).toBeNull();
+    expect(validateCard({ ...defaultHomeContent.cards[2] })).toBeNull();
   });
   it('allows an optional badge link to a menu section', () => {
     expect(

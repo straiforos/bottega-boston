@@ -412,7 +412,7 @@ export function StoryEditor({ story }: { story: StoryContent }) {
             />
             <TextField
               label="Link URL"
-              hint="e.g. #club, /menu, https://… or mailto:…"
+              hint="e.g. #club, /menu, or https://…. mailto: is for emails only (mailto:name@example.com)."
               value={draft.linkHref ?? ''}
               disabled={saving}
               onChange={(e) => setDraft({ ...draft, linkHref: e.target.value })}
@@ -589,7 +589,7 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
                 {badgeCustom ? (
                   <TextField
                     label="Label URL"
-                    hint="e.g. /menu?section=catering, /order, https://… or mailto:…"
+                    hint="e.g. /order or https://…. mailto: is for emails only (mailto:name@example.com)."
                     value={d.badgeHref ?? ''}
                     disabled={disabled}
                     onChange={(e) => set({ ...d, badgeHref: e.target.value })}
@@ -638,7 +638,7 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
             ) : (
               <TextField
                 label="Custom URL"
-                hint="e.g. /order, /events, https://… or mailto:…"
+                hint="e.g. /order, /events, or https://…. mailto: is for emails only (mailto:name@example.com)."
                 value={d.linkHref}
                 disabled={disabled}
                 onChange={(e) => set({ ...d, linkHref: e.target.value })}

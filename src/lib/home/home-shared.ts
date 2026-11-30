@@ -152,6 +152,21 @@ export function isSafeHref(href: string) {
   return /^(\/(?!\/)|#|https:\/\/|mailto:|tel:)/.test(href.trim());
 }
 
+const MAILTO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Null when the href is fine; otherwise a staff-facing reason (mailto must be an email, not a URL). */
+export function hrefIssue(href: string, label = 'Links'): string | null {
+  const value = href.trim();
+  if (!isSafeHref(value)) return `${label} must start with /, #, https://, mailto: or tel:.`;
+  if (!/^mailto:/i.test(value)) return null;
+  const address = value.slice(value.indexOf(':') + 1).split(/[?#]/, 1)[0].trim();
+  if (!address) return 'Add an email after mailto: (e.g. mailto:ciao@eatbottega.com).';
+  if (/^(https?:\/\/|www\.)/i.test(address) || address.includes('://') || !MAILTO_EMAIL.test(address)) {
+    return 'mailto: is only for email addresses, not web URLs. Use https:// for a website.';
+  }
+  return null;
+}
+
 export function validateCard(card: OfferingCard): string | null {
   if (!card.title.trim()) return 'Add a title.';
   if (card.title.length > 40) return 'Keep the title under 40 characters.';
@@ -159,11 +174,13 @@ export function validateCard(card: OfferingCard): string | null {
   const badgeHref = (card.badgeHref ?? '').trim();
   if (badgeHref) {
     if (!card.badge.trim()) return 'Add a label before linking it.';
-    if (!isSafeHref(badgeHref)) return 'Label links must start with /, #, https://, mailto: or tel:.';
+    const badgeProblem = hrefIssue(badgeHref, 'Label links');
+    if (badgeProblem) return badgeProblem;
   }
   if (!card.imageAlt.trim()) return 'Describe the photo for people using screen readers.';
   if (!card.linkLabel.trim()) return 'Add a link label.';
-  if (!isSafeHref(card.linkHref)) return 'Links must start with /, https://, mailto: or tel:.';
+  const linkProblem = hrefIssue(card.linkHref);
+  if (linkProblem) return linkProblem;
   if (!CARD_VARIANTS.includes(card.variant) || !CARD_SHAPES.includes(card.shape)) return 'Pick a style.';
   return null;
 }
@@ -195,8 +212,9 @@ export function validateStory(story: StoryContent): string | null {
   if (story.subtitle.length > 120) return 'Keep the subtitle under 120 characters.';
   if (!story.body.trim()) return 'Add body text.';
   if (story.body.length > 600) return 'Keep the body under 600 characters.';
-  if (story.linkLabel.trim() && !isSafeHref(story.linkHref)) {
-    return 'Links must start with /, #, https://, mailto: or tel:.';
+  if (story.linkLabel.trim()) {
+    const linkProblem = hrefIssue(story.linkHref);
+    if (linkProblem) return linkProblem;
   }
   if (story.mediaKind === 'video') {
     if (!story.videoUrl.trim()) return 'Add a video.';
