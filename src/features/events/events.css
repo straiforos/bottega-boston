@@ -57,24 +57,33 @@
 }
 .event-card {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  /* Stretch past .bt-card’s centered stack so photo + Get tickets share the card width. */
+  align-items: stretch;
   min-width: 0;
   max-width: 100%;
-  align-content: start;
+  height: 100%;
+  text-align: start;
 }
 .event-card-photo {
   width: 100%;
   height: auto;
   display: block;
+  flex-shrink: 0;
 }
 .event-card-body {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
   gap: var(--bt-space-sm);
-  justify-items: start;
+  align-items: flex-start;
   padding: var(--bt-space-md);
+}
+/* Full-width CTA pinned under the copy so uneven card heights still align the action. */
+.event-card-cta {
+  margin-top: auto;
+  align-self: stretch;
 }
 .event-card-when {
   font-weight: 700;

@@ -488,10 +488,21 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
       initial={card}
       withImage
       validate={validateCard}
-      toData={(d, url) => ({ ...d, imageUrl: url ?? d.imageUrl, linkHref: d.linkHref.trim() })}
+      toData={(d, url) => ({
+        ...d,
+        imageUrl: url ?? d.imageUrl,
+        linkHref: d.linkHref.trim(),
+        badgeHref: d.badge.trim() ? (d.badgeHref ?? '').trim() : '',
+      })}
       fields={(d, set, disabled) => {
         const menuLink = isMenuHref(d.linkHref);
         const selection = menuLink ? selectionFromMenuHref(d.linkHref, menuSections) : 'all';
+        const hasBadge = Boolean(d.badge.trim());
+        const badgeHref = (d.badgeHref ?? '').trim();
+        const badgeMenuLink = hasBadge && isMenuHref(badgeHref);
+        const badgeNone = hasBadge && !badgeHref;
+        const badgeCustom = hasBadge && !badgeNone && !badgeMenuLink;
+        const badgeSelection = badgeMenuLink ? selectionFromMenuHref(badgeHref, menuSections) : 'catering';
         return (
           <>
             <fieldset className="home-edit-choices" disabled={disabled}>
@@ -520,7 +531,72 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
               </Radio>
             </fieldset>
             <TextField label="Title" value={d.title} disabled={disabled} onChange={(e) => set({ ...d, title: e.target.value })} />
-            <TextField label="Label (optional)" value={d.badge} disabled={disabled} onChange={(e) => set({ ...d, badge: e.target.value })} />
+            <TextField
+              label="Label (optional)"
+              value={d.badge}
+              disabled={disabled}
+              onChange={(e) => {
+                const badge = e.target.value;
+                set({ ...d, badge, badgeHref: badge.trim() ? (d.badgeHref ?? '') : '' });
+              }}
+            />
+            {hasBadge ? (
+              <>
+                <fieldset className="home-edit-choices" disabled={disabled}>
+                  <legend className="bt-field__label">Label link (optional)</legend>
+                  <Radio name={`badge-kind-${n}`} checked={badgeNone} onChange={() => set({ ...d, badgeHref: '' })}>
+                    No link
+                  </Radio>
+                  <Radio
+                    name={`badge-kind-${n}`}
+                    checked={badgeMenuLink}
+                    onChange={() => set({ ...d, badgeHref: menuHrefForSelection('catering', menuSections) })}
+                  >
+                    Menu section
+                  </Radio>
+                  <Radio
+                    name={`badge-kind-${n}`}
+                    checked={badgeCustom}
+                    onChange={() =>
+                      set({
+                        ...d,
+                        badgeHref: badgeHref.startsWith('/menu') ? '/order' : badgeHref || '/order',
+                      })
+                    }
+                  >
+                    Custom URL
+                  </Radio>
+                </fieldset>
+                {badgeMenuLink ? (
+                  <label className="bt-field">
+                    <span className="bt-field__label">Label menu section</span>
+                    <select
+                      className="bt-field__control"
+                      disabled={disabled}
+                      value={badgeSelection === 'catering' ? 'catering' : badgeSelection === 'all' ? 'all' : badgeSelection}
+                      onChange={(e) => set({ ...d, badgeHref: menuHrefForSelection(e.target.value, menuSections) })}
+                    >
+                      <option value="all">All dishes</option>
+                      <option value="catering">Catering</option>
+                      {diningSections.map((section) => (
+                        <option key={section.id} value={section.id}>
+                          {section.name.split(' (')[0]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                {badgeCustom ? (
+                  <TextField
+                    label="Label URL"
+                    hint="e.g. /menu?section=catering, /order, https://… or mailto:…"
+                    value={d.badgeHref ?? ''}
+                    disabled={disabled}
+                    onChange={(e) => set({ ...d, badgeHref: e.target.value })}
+                  />
+                ) : null}
+              </>
+            ) : null}
             <TextField label="Text" hint={multiline} value={toBar(d.subtitle)} disabled={disabled} onChange={(e) => set({ ...d, subtitle: fromBar(e.target.value) })} />
             <TextField label="Photo description" value={d.imageAlt} disabled={disabled} onChange={(e) => set({ ...d, imageAlt: e.target.value })} />
             <TextField label="Link label" value={d.linkLabel} disabled={disabled} onChange={(e) => set({ ...d, linkLabel: e.target.value })} />

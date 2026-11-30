@@ -52,6 +52,8 @@ export interface OfferingCard {
   titleStyle: 'display' | 'serif';
   title: string;
   badge: string;
+  /** Optional in-site or absolute href for the badge pill (e.g. `/menu?section=catering`). */
+  badgeHref: string;
   subtitle: string;
   imageUrl: string;
   imageAlt: string;
@@ -101,6 +103,7 @@ export const defaultHomeContent: HomeContent = {
       titleStyle: 'display',
       title: 'Coffee + house drinks',
       badge: '',
+      badgeHref: '',
       subtitle: '& dolci',
       imageUrl: coffee.url,
       imageAlt: 'A Bottega guest holding a cappuccino and iced coffee',
@@ -114,6 +117,7 @@ export const defaultHomeContent: HomeContent = {
       titleStyle: 'display',
       title: 'The food',
       badge: '',
+      badgeHref: '',
       subtitle: 'Breakfast, lunch, dinner\n& everything in between.',
       imageUrl: pastaFood.url,
       imageAlt: 'A woman holding a plate of Bottega pesto pasta',
@@ -127,6 +131,7 @@ export const defaultHomeContent: HomeContent = {
       titleStyle: 'serif',
       title: 'Il Mercatino',
       badge: 'The little market',
+      badgeHref: '',
       subtitle: 'A little Bottega.\nTo take home.',
       imageUrl: mercatino.url,
       imageAlt: 'Inside Il Mercatino at Bottega: shelves of pasta, pantry goods and totes',
@@ -150,6 +155,12 @@ export function isSafeHref(href: string) {
 export function validateCard(card: OfferingCard): string | null {
   if (!card.title.trim()) return 'Add a title.';
   if (card.title.length > 40) return 'Keep the title under 40 characters.';
+  if (card.badge.length > 40) return 'Keep the label under 40 characters.';
+  const badgeHref = (card.badgeHref ?? '').trim();
+  if (badgeHref) {
+    if (!card.badge.trim()) return 'Add a label before linking it.';
+    if (!isSafeHref(badgeHref)) return 'Label links must start with /, #, https://, mailto: or tel:.';
+  }
   if (!card.imageAlt.trim()) return 'Describe the photo for people using screen readers.';
   if (!card.linkLabel.trim()) return 'Add a link label.';
   if (!isSafeHref(card.linkHref)) return 'Links must start with /, https://, mailto: or tel:.';

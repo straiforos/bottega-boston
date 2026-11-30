@@ -1,15 +1,17 @@
 import { createLink } from '@tanstack/react-router';
+import type { AnchorHTMLAttributes } from 'react';
 import { Button, Card, Display, PillLabel, Serif, Stamp } from '@/design-system/bottega-f5161c';
 import { cardInk, type OfferingCard } from '@/lib/home/home-content';
 import { CardEditor } from '../admin/HomeContentEditors';
 import { Broken } from './HeroSection';
 
 const OfferingButton = createLink(Button);
+const OfferingBadgeAnchor = createLink('a');
 const slotClass = ['offering-coffee', 'offering-food', 'offering-market'];
 
 /** Parse a staff-authored in-site href into router `to` / `search` / `hash`. */
 function parseInSiteHref(href: string): {
-  to: '/';
+  to: string;
   search?: Record<string, string>;
   hash?: string;
 } {
@@ -21,7 +23,7 @@ function parseInSiteHref(href: string): {
   }
   const isMenu = url.pathname === '/menu';
   return {
-    to: (url.pathname || '/') as '/',
+    to: url.pathname || '/',
     search: Object.keys(search).length ? search : undefined,
     hash: isMenu ? undefined : url.hash ? url.hash.slice(1) : undefined,
   };
@@ -75,6 +77,47 @@ function OfferingLink({ card }: { card: OfferingCard }) {
   );
 }
 
+function OfferingBadge({ card }: { card: OfferingCard }) {
+  const ink = cardInk(card.variant).text;
+  const label = card.badge.trim();
+  if (!label) return null;
+  const pill = <PillLabel variant={ink === 'cream' ? 'mustard' : 'forest'}>{label}</PillLabel>;
+  const href = (card.badgeHref ?? '').trim();
+  if (!href) return pill;
+
+  if (href.startsWith('/') && !href.startsWith('//')) {
+    const { to, search, hash } = parseInSiteHref(href);
+    return (
+      <OfferingBadgeAnchor
+        className="offering-badge-link"
+        to={to}
+        search={search}
+        hash={hash}
+        resetScroll={to === '/menu' && Boolean(search?.section) ? false : undefined}
+      >
+        {pill}
+      </OfferingBadgeAnchor>
+    );
+  }
+
+  if (href.startsWith('#')) {
+    return (
+      <OfferingBadgeAnchor className="offering-badge-link" to="/" hash={href.slice(1)}>
+        {pill}
+      </OfferingBadgeAnchor>
+    );
+  }
+
+  const external = href.startsWith('https://');
+  const props: AnchorHTMLAttributes<HTMLAnchorElement> = {
+    className: 'offering-badge-link',
+    href,
+    target: external ? '_blank' : undefined,
+    rel: external ? 'noopener noreferrer' : undefined,
+  };
+  return <a {...props}>{pill}</a>;
+}
+
 function Offering({ card, index, isAdmin }: { card: OfferingCard; index: number; isAdmin: boolean }) {
   const ink = cardInk(card.variant).text;
   const image = (
@@ -97,7 +140,7 @@ function Offering({ card, index, isAdmin }: { card: OfferingCard; index: number;
       <Card variant={card.variant} shape={card.shape}>
         {card.shape === 'arch' && image}
         {title}
-        {card.badge && <PillLabel variant={ink === 'cream' ? 'mustard' : 'forest'}>{card.badge}</PillLabel>}
+        <OfferingBadge card={card} />
         {card.shape === 'rect' && image}
         {card.subtitle && (
           <Serif size="sm" tone={ink}>

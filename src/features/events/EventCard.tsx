@@ -36,9 +36,9 @@ export function EventCard({ upcoming, children }: { upcoming: UpcomingEvent; chi
           </p>
         )}
         {ticketUrl && (
-          <div>
-            <Button size="sm" onClick={() => setTicketsOpen(true)}>{t.tickets}</Button>
-          </div>
+          <Button className="event-card-cta" size="lg" width="full" onClick={() => setTicketsOpen(true)}>
+            {t.tickets}
+          </Button>
         )}
       </div>
       {ticketUrl && (

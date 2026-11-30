@@ -17,6 +17,25 @@ describe('home content', () => {
   it('rejects unsafe links', () => {
     expect(validateCard({ ...defaultHomeContent.cards[0], linkHref: 'javascript:alert(1)' })).not.toBeNull();
   });
+  it('allows an optional badge link to a menu section', () => {
+    expect(
+      validateCard({
+        ...defaultHomeContent.cards[0],
+        badge: 'Catering',
+        badgeHref: '/menu?section=catering',
+      }),
+    ).toBeNull();
+  });
+  it('rejects a badge link without label text', () => {
+    expect(validateCard({ ...defaultHomeContent.cards[0], badge: '', badgeHref: '/menu?section=catering' })).not.toBeNull();
+  });
+  it('merges stored badgeHref onto a card', () => {
+    const c = mergeHomeContent([
+      { key: 'card-1', data: { badge: 'Catering', badgeHref: '/menu?section=catering' } },
+    ]).cards[0];
+    expect(c.badge).toBe('Catering');
+    expect(c.badgeHref).toBe('/menu?section=catering');
+  });
   it('allows hiding the hero stamp', () => {
     const h = mergeHomeContent([
       {

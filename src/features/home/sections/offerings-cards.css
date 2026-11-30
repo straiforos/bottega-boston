@@ -44,6 +44,21 @@
 .offering > .bt-card > .offering-cta {
   align-self: stretch;
 }
+/* Badge may wrap the library pill in a router link — keep pill look, add focus ring. */
+.offering-badge-link {
+  display: inline-flex;
+  width: fit-content;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--bt-radius-pill);
+}
+.offering-badge-link:hover .bt-pill-label {
+  filter: brightness(1.06);
+}
+.offering-badge-link:focus-visible {
+  outline: var(--bt-border-thick) solid var(--bt-mustard);
+  outline-offset: 2px;
+}
 /*
   Card width caps at ~21rem even on ultrawide, so lg horizontal padding wraps
   “Explore the market” and the taller Mercatino stack clips under overflow.
