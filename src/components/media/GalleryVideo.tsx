@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/design-system/bottega-f5161c';
 import { restaurantContent } from '@/content/en/restaurant';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { videoSourcesForConnection } from '@/lib/media/video-sources';
 import type { MediaVersion } from '@/lib/gallery/types';
 import { PlayPauseIcon } from './PlayPauseIcon';
@@ -12,15 +13,25 @@ interface GalleryVideoProps {
   versions?: readonly MediaVersion[];
   poster?: string | null;
   label?: string;
+  /** Muted loop as soon as the tile is near the viewport (offered on offering cards). */
+  autoPlay?: boolean;
 }
 
-/** Hover-to-play gallery video: cover first, nothing downloads until near the screen, best version per connection. */
-export function GalleryVideo({ src, versions = [], poster, label = 'A moment at Bottega' }: GalleryVideoProps) {
+/** Gallery / offering video: hover-to-play by default; optional muted autoplay when near. */
+export function GalleryVideo({
+  src,
+  versions = [],
+  poster,
+  label = 'A moment at Bottega',
+  autoPlay = false,
+}: GalleryVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
   const [near, setNear] = useState(false);
   const [order, setOrder] = useState<readonly string[]>(['small', 'standard']);
+  const reducedMotion = usePrefersReducedMotion();
+  const shouldAutoplay = autoPlay && !reducedMotion;
   const labels = restaurantContent.media;
 
   useEffect(() => {
@@ -41,6 +52,16 @@ export function GalleryVideo({ src, versions = [], poster, label = 'A moment at 
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !near) return;
+    if (shouldAutoplay) {
+      void video.play().catch(() => setPlaying(false));
+      return;
+    }
+    video.pause();
+  }, [near, shouldAutoplay]);
+
   const sources = order.flatMap((key) => versions.filter((v) => v.key === key));
 
   const togglePlayback = () => {
@@ -52,15 +73,18 @@ export function GalleryVideo({ src, versions = [], poster, label = 'A moment at 
   const start = () => {
     if (videoRef.current?.paused) void videoRef.current.play().catch(() => setPlaying(false));
   };
+  const stopUnlessAutoplay = () => {
+    if (!shouldAutoplay) videoRef.current?.pause();
+  };
 
   return (
     <div
       ref={playerRef}
       className="gallery-player"
-      onMouseEnter={start}
-      onMouseLeave={() => videoRef.current?.pause()}
-      onFocus={start}
-      onBlur={() => videoRef.current?.pause()}
+      onMouseEnter={shouldAutoplay ? undefined : start}
+      onMouseLeave={shouldAutoplay ? undefined : stopUnlessAutoplay}
+      onFocus={shouldAutoplay ? undefined : start}
+      onBlur={shouldAutoplay ? undefined : stopUnlessAutoplay}
     >
       <video
         ref={videoRef}
@@ -70,7 +94,8 @@ export function GalleryVideo({ src, versions = [], poster, label = 'A moment at 
         loop
         muted
         playsInline
-        preload={near ? 'metadata' : 'none'}
+        autoPlay={shouldAutoplay}
+        preload={near || shouldAutoplay ? 'metadata' : 'none'}
         aria-label={label}
         onClick={togglePlayback}
         onPlay={() => setPlaying(true)}

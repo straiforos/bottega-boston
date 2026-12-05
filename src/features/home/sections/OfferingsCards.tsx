@@ -1,6 +1,7 @@
 import { createLink } from '@tanstack/react-router';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
-import { Button, Card, Display, PillLabel, Serif, Stamp } from '@/design-system/bottega-f5161c';
+import { Button, Card, PillLabel, Stamp } from '@/design-system/bottega-f5161c';
+import { GalleryVideo } from '@/components/media/GalleryVideo';
 import { cardInk, type OfferingCard } from '@/lib/home/home-content';
 import { CardEditor } from '../admin/HomeContentEditors';
 import { Broken } from './HeroSection';
@@ -111,18 +112,24 @@ function OfferingLink({ card }: { card: OfferingCard }) {
   );
 }
 
-function OfferingBadge({ card }: { card: OfferingCard }) {
+/** Caption pill: staff label when set, otherwise the card title. */
+function OfferingCaption({ card }: { card: OfferingCard }) {
   const ink = cardInk(card.variant).text;
-  const label = card.badge.trim();
+  const label = card.badge.trim() || card.title.trim();
   if (!label) return null;
   const pill = <PillLabel variant={ink === 'cream' ? 'mustard' : 'forest'}>{label}</PillLabel>;
   const href = (card.badgeHref ?? '').trim();
-  return href ? (
-    <OfferingHref href={href} className="offering-badge-link">
-      {pill}
-    </OfferingHref>
-  ) : (
-    pill
+  const position = card.captionPosition ?? 'bottom-left';
+  return (
+    <div className="offering-caption" data-position={position}>
+      {href ? (
+        <OfferingHref href={href} className="offering-badge-link">
+          {pill}
+        </OfferingHref>
+      ) : (
+        pill
+      )}
+    </div>
   );
 }
 
@@ -148,35 +155,32 @@ function OfferingStamp({ card }: { card: OfferingCard }) {
   );
 }
 
-function Offering({ card, index, isAdmin }: { card: OfferingCard; index: number; isAdmin: boolean }) {
-  const ink = cardInk(card.variant).text;
-  const image = (
+function OfferingMedia({ card }: { card: OfferingCard }) {
+  if (card.mediaKind === 'video' && card.videoUrl.trim()) {
+    return (
+      <div className="offering-media">
+        <GalleryVideo
+          src={card.videoUrl}
+          poster={card.posterUrl || null}
+          label={card.imageAlt}
+          autoPlay
+        />
+      </div>
+    );
+  }
+  return (
     <div className="offering-media">
       <img className="offering-image" src={card.imageUrl} alt={card.imageAlt} loading="lazy" />
     </div>
   );
-  const title =
-    card.titleStyle === 'serif' ? (
-      <Serif as="h3" size="lg" tone={ink}>
-        {card.title}
-      </Serif>
-    ) : (
-      <Display as="h3" size="md" tone={ink}>
-        {card.title}
-      </Display>
-    );
+}
+
+function Offering({ card, index, isAdmin }: { card: OfferingCard; index: number; isAdmin: boolean }) {
   return (
     <article id={index === 2 ? 'market' : undefined} className={`offering ${slotClass[index]} home-editable`}>
-      <Card variant={card.variant} shape={card.shape}>
-        {card.shape === 'arch' && image}
-        {title}
-        <OfferingBadge card={card} />
-        {card.shape === 'rect' && image}
-        {card.subtitle && (
-          <Serif size="sm" tone={ink}>
-            <Broken text={card.subtitle} />
-          </Serif>
-        )}
+      <Card variant={card.variant} shape={card.shape} className="offering-face">
+        <OfferingMedia card={card} />
+        <OfferingCaption card={card} />
         <OfferingLink card={card} />
       </Card>
       <OfferingStamp card={card} />

@@ -9,8 +9,21 @@ import videoPoster from '@/assets/video-poster.asset.json';
 
 export const CARD_VARIANTS = ['cream', 'mustard', 'cobalt', 'forest', 'white'] as const;
 export const CARD_SHAPES = ['rect', 'arch'] as const;
+/** Caption pill placements on the full-bleed offering card. */
+export const CAPTION_POSITIONS = [
+  'top-left',
+  'top-center',
+  'top-right',
+  'middle-left',
+  'middle-center',
+  'middle-right',
+  'bottom-left',
+  'bottom-center',
+  'bottom-right',
+] as const;
 export type CardVariant = (typeof CARD_VARIANTS)[number];
 export type CardShape = (typeof CARD_SHAPES)[number];
+export type CaptionPosition = (typeof CAPTION_POSITIONS)[number];
 export type StoryMediaKind = 'video' | 'image';
 /** Ink tones that stay legible on the forest About surface. */
 export const STORY_TONES = ['mustard', 'cream'] as const;
@@ -54,7 +67,13 @@ export interface OfferingCard {
   badge: string;
   /** Optional in-site or absolute href for the badge pill (e.g. `/menu?section=catering`). */
   badgeHref: string;
+  /** Where the caption pill sits on the media (defaults to bottom-left). */
+  captionPosition: CaptionPosition;
   subtitle: string;
+  /** Photo or video on the card face; video needs videoUrl (+ optional poster). */
+  mediaKind: StoryMediaKind;
+  videoUrl: string;
+  posterUrl: string;
   imageUrl: string;
   imageAlt: string;
   linkLabel: string;
@@ -106,7 +125,11 @@ export const defaultHomeContent: HomeContent = {
       title: 'Coffee + house drinks',
       badge: '',
       badgeHref: '',
+      captionPosition: 'bottom-center',
       subtitle: '& dolci',
+      mediaKind: 'image',
+      videoUrl: '',
+      posterUrl: '',
       imageUrl: coffee.url,
       imageAlt: 'A Bottega guest holding a cappuccino and iced coffee',
       linkLabel: 'Catering menu',
@@ -121,7 +144,11 @@ export const defaultHomeContent: HomeContent = {
       title: 'The food',
       badge: '',
       badgeHref: '',
+      captionPosition: 'middle-center',
       subtitle: 'Breakfast, lunch, dinner\n& everything in between.',
+      mediaKind: 'video',
+      videoUrl: clubVideo.url,
+      posterUrl: pastaFood.url,
       imageUrl: pastaFood.url,
       imageAlt: 'A woman holding a plate of Bottega pesto pasta',
       linkLabel: 'Food menu',
@@ -136,7 +163,11 @@ export const defaultHomeContent: HomeContent = {
       title: 'Il Mercatino',
       badge: 'The little market',
       badgeHref: '',
+      captionPosition: 'top-center',
       subtitle: 'A little Bottega.\nTo take home.',
+      mediaKind: 'image',
+      videoUrl: '',
+      posterUrl: '',
       imageUrl: mercatino.url,
       imageAlt: 'Inside Il Mercatino at Bottega: shelves of pasta, pantry goods and totes',
       linkLabel: 'Explore the market',
@@ -188,11 +219,18 @@ export function validateCard(card: OfferingCard): string | null {
     const stampProblem = hrefIssue(stampHref, 'Stamp links');
     if (stampProblem) return stampProblem;
   }
+  if (card.mediaKind !== 'video' && card.mediaKind !== 'image') return 'Pick video or image.';
+  if (card.mediaKind === 'video') {
+    if (!card.videoUrl.trim()) return 'Add a video.';
+  } else if (!card.imageUrl.trim()) {
+    return 'Add a photo.';
+  }
   if (!card.imageAlt.trim()) return 'Describe the photo for people using screen readers.';
   if (!card.linkLabel.trim()) return 'Add a link label.';
   const linkProblem = hrefIssue(card.linkHref);
   if (linkProblem) return linkProblem;
   if (!CARD_VARIANTS.includes(card.variant) || !CARD_SHAPES.includes(card.shape)) return 'Pick a style.';
+  if (!CAPTION_POSITIONS.includes(card.captionPosition)) return 'Pick a caption position.';
   return null;
 }
 
@@ -279,7 +317,13 @@ export function mergeHomeContent(rows: { key: string; data: Json }[]): HomeConte
   const story = storyNormalized;
   const cards = defaultHomeContent.cards.map((card, i) => {
     const merged = pick(card, byKey.get(`card-${i + 1}`));
-    return validateCard(merged) ? card : merged;
+    const withCaption = {
+      ...merged,
+      captionPosition: CAPTION_POSITIONS.includes(merged.captionPosition)
+        ? merged.captionPosition
+        : ('bottom-left' as CaptionPosition),
+    };
+    return validateCard(withCaption) ? card : withCaption;
   }) as HomeContent['cards'];
   return {
     hero: pick(defaultHomeContent.hero, byKey.get('hero')),

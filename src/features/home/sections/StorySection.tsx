@@ -1,6 +1,5 @@
 import { Fragment } from 'react';
-import { Display, LinkAction, PillLabel, Serif } from '@/design-system/bottega-f5161c';
-import { MovingRibbon } from '@/components/media/MovingRibbon';
+import { Display, LinkAction, Marquee, PillLabel, Serif } from '@/design-system/bottega-f5161c';
 import { StoryVideo } from '@/components/media/StoryVideo';
 import { useStaffSession } from '@/hooks/useStaffSession';
 import { lines } from '@/lib/home/home-content';
@@ -33,15 +32,15 @@ export function StorySection() {
   return (
     <section id="about" className="section story bt-surface-dark">
       <div className="story-ribbon home-editable">
-        <MovingRibbon text={data.ribbon} />
+        <Marquee text={data.ribbon} variant="forest" />
         {isAdmin && <RibbonEditor text={data.ribbon} />}
       </div>
-      <div className="section-inner story-grid">
+      <div className="story-layout">
         <div className="story-media home-editable">
           {story.mediaKind === 'video' ? (
             <StoryVideo src={story.videoUrl} poster={story.posterUrl} label={story.caption} />
           ) : (
-            <div className="arch-video story-player">
+            <div className="story-player">
               <img src={story.imageUrl} alt={story.imageAlt} loading="lazy" decoding="async" />
               {story.caption.trim() ? (
                 <div className="video-caption">

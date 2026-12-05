@@ -7,7 +7,7 @@
 }
 .offerings-track {
   position: relative;
-  /* Above #about so the ribbon bleed is not cut off under the story surface. */
+  /* Above #about so the pin track paints cleanly into the About surface. */
   z-index: 2;
   overflow: visible;
   background: var(--bt-forest);

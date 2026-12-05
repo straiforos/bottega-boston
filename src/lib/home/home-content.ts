@@ -4,6 +4,7 @@ import { fetchHomeContent, saveHomeContent as saveHomeContentFn } from './home.f
 export {
   CARD_SHAPES,
   CARD_VARIANTS,
+  CAPTION_POSITIONS,
   cardInk,
   defaultHomeContent,
   hrefIssue,
@@ -14,6 +15,7 @@ export {
   validateHero,
   validateRibbon,
   validateStory,
+  type CaptionPosition,
   type CardShape,
   type CardVariant,
   type HeroContent,

@@ -3,7 +3,7 @@ import { useHomeContent } from '../hooks/useHomeContent';
 import { MenuSection } from './MenuSection';
 import { OfferingsCards } from './OfferingsCards';
 
-/** Sticky pin + offering cards; Family is life ribbon lives above About. */
+/** Sticky pin + offering cards; Family is life marquee lives on About. */
 export function OfferingsSection() {
   const { data } = useHomeContent();
   const { isAdmin } = useStaffSession();

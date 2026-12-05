@@ -1,51 +1,37 @@
 .story {
   position: relative;
   isolation: isolate;
-  /* Above offerings-track so the Family is life crest is not clipped. */
   z-index: 3;
   background: var(--bt-forest);
   color: var(--bt-cream);
-  /*
-    Wave is ~24% of width tall (110% × 260/1200). Pull most of it up into
-    offerings so About does not open with a tall empty band under the cards.
-  */
-  --story-ribbon-bleed: 16%;
-  padding: calc(8% + var(--bt-space-lg)) var(--bt-margin) var(--bt-space-8);
+  /* Marquee is in-flow; no wave bleed padding. */
+  padding: 0;
 }
 .story-ribbon {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  z-index: 1;
-  overflow: visible;
-  margin-top: calc(-1 * var(--story-ribbon-bleed));
-  pointer-events: none;
-}
-.story-ribbon .bt-wave {
-  width: 110%;
-  margin-inline: -5%;
+  position: relative;
+  z-index: 2;
   overflow: visible;
 }
-/* Bottom-right of the crest — top-left sat on the offering cards behind the bleed. */
 .story-ribbon .home-edit-trigger {
-  pointer-events: auto;
-  top: auto;
-  left: auto;
+  position: absolute;
+  top: 50%;
   right: var(--bt-space-sm);
-  bottom: var(--bt-space-sm);
+  transform: translateY(-50%);
+  z-index: 1;
 }
-.story-grid {
+/* Left half-bleed media + right copy. */
+.story-layout {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: var(--bt-space-8);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  min-height: min(70vh, 40rem);
 }
-/* Park the About editor on the arch (not the whole section / copy column). */
 .story-media {
   position: relative;
   min-width: 0;
+  min-height: 0;
 }
 .story-media .home-edit-trigger {
   top: var(--bt-space-sm);
@@ -53,37 +39,39 @@
   left: auto;
   z-index: 2;
 }
+.story-copy-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--bt-space-md);
+  padding: var(--bt-space-8) var(--bt-margin);
+  min-width: 0;
+}
 .story-heading {
   margin-bottom: var(--bt-space-lg);
 }
 .story-copy {
   font-size: var(--bt-text-lg);
 }
-.arch-video {
+/* Full rectangle media (no arch); fills the left column. */
+.story-player {
   position: relative;
-  /* Keep the arch above neighboring story copy; track stacks above story
-     overall, so bleed clearance is geometric (ribbon margin). */
-  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: min(70vh, 40rem);
   overflow: hidden;
-  border-radius: var(--bt-radius-arch);
-  aspect-ratio: 4 / 5;
+  border-width: 0;
+  border-radius: 0;
 }
-.arch-video video,
-.arch-video img {
+.story-player video,
+.story-player img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.arch-video video {
+.story-player video {
   cursor: pointer;
-}
-.story-player {
-  border-width: var(--bt-border-thin);
-  border-style: solid;
-  border-color: var(--bt-mustard);
-  border-radius: var(--bt-radius-arch);
-  overflow: hidden;
 }
 .video-caption {
   position: absolute;
@@ -122,7 +110,7 @@
 .video-play-control[data-playing='true'] > button:focus-visible {
   opacity: 1;
 }
-.arch-video:hover .video-play-control[data-playing='true'] > button {
+.story-player:hover .video-play-control[data-playing='true'] > button {
   opacity: 1;
 }
 .video-play-icon {
@@ -143,13 +131,17 @@
   height: var(--bt-space-lg);
 }
 @media (max-width: 900px) {
-  .story {
-    --story-ribbon-bleed: 12%;
-    padding-top: calc(12% + var(--bt-space-md));
-  }
-  .story-grid {
+  .story-layout {
     grid-template-columns: 1fr;
-    gap: var(--bt-space-xl);
+    min-height: 0;
+  }
+  .story-player {
+    min-height: min(55vh, 24rem);
+    aspect-ratio: 4 / 5;
+    height: auto;
+  }
+  .story-copy-block {
+    padding: var(--bt-space-xl) var(--bt-margin) var(--bt-space-8);
   }
   /* Keep the section label clear of the CC/sound controls on narrow screens. */
   .video-caption {

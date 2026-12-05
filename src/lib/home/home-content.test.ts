@@ -139,4 +139,46 @@ describe('home content', () => {
     expect(story.title).toBe(defaultHomeContent.story.title);
     expect(story.body).toContain('Judgment-free');
   });
+  it('defaults coffee and market cards to image; food card demos video', () => {
+    expect(defaultHomeContent.cards[0].mediaKind).toBe('image');
+    expect(mergeHomeContent([]).cards[1].mediaKind).toBe('video');
+    expect(mergeHomeContent([]).cards[1].videoUrl).toBeTruthy();
+    expect(defaultHomeContent.cards[2].mediaKind).toBe('image');
+  });
+  it('merges offering card video fields', () => {
+    const card = mergeHomeContent([
+      {
+        key: 'card-2',
+        data: {
+          ...defaultHomeContent.cards[1],
+          mediaKind: 'video',
+          videoUrl: '/media/card-video.mp4',
+          posterUrl: '/media/card-poster.jpg',
+        },
+      },
+    ]).cards[1];
+    expect(card.mediaKind).toBe('video');
+    expect(card.videoUrl).toBe('/media/card-video.mp4');
+    expect(card.posterUrl).toBe('/media/card-poster.jpg');
+  });
+  it('rejects a video card without a video URL', () => {
+    expect(
+      validateCard({
+        ...defaultHomeContent.cards[0],
+        mediaKind: 'video',
+        videoUrl: '',
+      }),
+    ).toMatch(/video/i);
+  });
+  it('merges caption position and keeps demo defaults when missing', () => {
+    const empty = mergeHomeContent([]);
+    expect(empty.cards[0].captionPosition).toBe('bottom-center');
+    expect(empty.cards[1].captionPosition).toBe('middle-center');
+    expect(empty.cards[2].captionPosition).toBe('top-center');
+    expect(
+      mergeHomeContent([
+        { key: 'card-1', data: { ...defaultHomeContent.cards[0], captionPosition: 'top-right' } },
+      ]).cards[0].captionPosition,
+    ).toBe('top-right');
+  });
 });

@@ -7,6 +7,7 @@ import { Button, Card, Checkbox, FileUpload, Radio, TextField } from '@/design-s
 import { staffContent } from '@/content/en/staff';
 import { uploadTileMedia } from '@/lib/gallery/gallery-api';
 import {
+  CAPTION_POSITIONS,
   CARD_SHAPES,
   CARD_VARIANTS,
   defaultHomeContent,
@@ -18,6 +19,7 @@ import {
   validateHero,
   validateRibbon,
   validateStory,
+  type CaptionPosition,
   type HeroContent,
   type HomeContent,
   type OfferingCard,
@@ -30,10 +32,21 @@ import { menuHrefForSelection, selectionFromMenuHref } from '@/lib/menu/filter-m
 import { GalleryEditorDialog } from './GalleryEditorDialog';
 import { GalleryActionIcon } from './GalleryActionIcon';
 
-async function uploadImage(key: string, file: File, onProgress: (f: number) => void) {
+type UploadedHomeMedia = {
+  media_url: string;
+  poster_url: string | null;
+  media_type: 'image' | 'video';
+};
+
+async function uploadHomeMedia(key: string, file: File, onProgress: (f: number) => void): Promise<UploadedHomeMedia> {
   const { processMedia } = await import('@/lib/media/process-media');
   const processed = await processMedia(file, onProgress);
-  return (await uploadTileMedia(`home-${key}`, processed)).media_url;
+  const uploaded = await uploadTileMedia(`home-${key}`, processed);
+  return {
+    media_url: uploaded.media_url,
+    poster_url: uploaded.poster_url,
+    media_type: uploaded.media_type,
+  };
 }
 
 async function uploadStoryMedia(file: File, onProgress: (f: number) => void) {
@@ -46,14 +59,23 @@ interface ShellProps<T> {
   label: string;
   contentKey: string;
   initial: T;
+  /** Photo-only upload (hero). */
   withImage?: boolean;
+  /** Photo or video upload (offering cards). */
+  withMedia?: boolean;
   validate: (draft: T) => string | null;
-  toData: (draft: T, imageUrl: string | null) => object;
-  fields: (draft: T, set: (next: T) => void, disabled: boolean) => ReactNode;
+  toData: (draft: T, media: UploadedHomeMedia | null) => object;
+  fields: (
+    draft: T,
+    set: (next: T) => void,
+    disabled: boolean,
+    media: { file: File | null; setFile: (f: File | null) => void; ready: boolean },
+  ) => ReactNode;
 }
 
 /** Floating staff edit button that opens a dialog form; saving refreshes the live page. */
-function EditShell<T>({ label, contentKey, initial, withImage, validate, toData, fields }: ShellProps<T>) {
+function EditShell<T>({ label, contentKey, initial, withImage, withMedia, validate, toData, fields }: ShellProps<T>) {
+  const needsMedia = Boolean(withImage || withMedia);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +84,7 @@ function EditShell<T>({ label, contentKey, initial, withImage, validate, toData,
   const queryClient = useQueryClient();
   const { show } = useSnackbar();
   const key = adminDraftKey(`home:${contentKey}`);
-  const { file, setFile, clearMedia, ready: mediaReady } = useMediaDraft(key, () => show({ message: staffContent.mediaDraftFailed, variant: 'danger' }), open && Boolean(withImage));
+  const { file, setFile, clearMedia, ready: mediaReady } = useMediaDraft(key, () => show({ message: staffContent.mediaDraftFailed, variant: 'danger' }), open && needsMedia);
   useAdminDraft(key, draft, initial, () => {}, open);
 
   const start = () => {
@@ -77,9 +99,9 @@ function EditShell<T>({ label, contentKey, initial, withImage, validate, toData,
     setSaving(true);
     setError(null);
     try {
-      // Upload first so validate sees the final imageUrl (hero is DB-backed, no asset default).
-      const url = file ? await uploadImage(contentKey, file, (f) => setProgress(Math.round(f * 100))) : null;
-      const saved = toData(draft, url);
+      // Upload first so validate sees the final media URL (hero is DB-backed, no asset default).
+      const uploaded = file ? await uploadHomeMedia(contentKey, file, (f) => setProgress(Math.round(f * 100))) : null;
+      const saved = toData(draft, uploaded);
       const problem = validate(saved as T);
       if (problem) {
         setError(problem);
@@ -104,7 +126,7 @@ function EditShell<T>({ label, contentKey, initial, withImage, validate, toData,
         return base;
       });
       clearStoredDraft(key);
-      if (withImage) await clearMedia();
+      if (needsMedia) await clearMedia();
       show({ message: staffContent.changesSaved, variant: 'success' });
       setOpen(false);
     } catch {
@@ -115,6 +137,8 @@ function EditShell<T>({ label, contentKey, initial, withImage, validate, toData,
       setProgress(null);
     }
   };
+
+  const preparingLabel = withMedia && file?.type.startsWith('video/') ? 'Preparing video…' : 'Preparing photo…';
 
   return (
     <>
@@ -141,17 +165,17 @@ function EditShell<T>({ label, contentKey, initial, withImage, validate, toData,
                 Leave empty to keep the current photo.
               </FileUpload>
             )}
-            {fields(draft, setDraft, saving)}
+            {fields(draft, setDraft, saving, { file, setFile, ready: mediaReady })}
             {error && (
               <p className="bt-field__hint bt-field__hint--error" role="alert">
                 {error}
               </p>
             )}
             <div className="gallery-editor-actions" aria-live="polite">
-              <Button type="submit" size="sm" disabled={saving || (withImage && !mediaReady)}>
-                {saving ? (progress !== null && progress < 100 ? `Preparing photo… ${progress}%` : staffContent.saving) : staffContent.save}
+              <Button type="submit" size="sm" disabled={saving || (needsMedia && !mediaReady)}>
+                {saving ? (progress !== null && progress < 100 ? `${preparingLabel} ${progress}%` : staffContent.saving) : staffContent.save}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => { clearStoredDraft(key); if (withImage) void clearMedia(); setOpen(false); }} disabled={saving}>
+              <Button variant="ghost" size="sm" onClick={() => { clearStoredDraft(key); if (needsMedia) void clearMedia(); setOpen(false); }} disabled={saving}>
                 {staffContent.cancel}
               </Button>
             </div>
@@ -182,6 +206,18 @@ const storyToneLabel: Record<StoryTone, string> = {
   cream: 'Cream',
 };
 
+const captionPositionLabel: Record<CaptionPosition, string> = {
+  'top-left': 'Top left',
+  'top-center': 'Top center',
+  'top-right': 'Top right',
+  'middle-left': 'Middle left',
+  'middle-center': 'Middle center',
+  'middle-right': 'Middle right',
+  'bottom-left': 'Bottom left',
+  'bottom-center': 'Bottom center',
+  'bottom-right': 'Bottom right',
+};
+
 export function HeroEditor({ hero }: { hero: HeroContent }) {
   return (
     <EditShell
@@ -190,7 +226,7 @@ export function HeroEditor({ hero }: { hero: HeroContent }) {
       initial={hero}
       withImage
       validate={validateHero}
-      toData={(d, url) => ({ ...d, imageUrl: url ?? d.imageUrl })}
+      toData={(d, media) => ({ ...d, imageUrl: media?.media_url ?? d.imageUrl })}
       fields={(d, set, disabled) => (
         <>
           <TextField label="Headline" value={d.headline} disabled={disabled} onChange={(e) => set({ ...d, headline: e.target.value })} />
@@ -480,22 +516,42 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
   const n = index + 1;
   const { data: menuSections = fallbackMenu } = useQuery(menuQueryOptions);
   const diningSections = menuSections.filter((section) => !section.name.startsWith('Catering'));
+  const initial: OfferingCard = {
+    ...defaultHomeContent.cards[index],
+    ...card,
+    captionPosition: card.captionPosition ?? 'bottom-left',
+  };
 
   return (
     <EditShell
       label={`Edit card ${n}`}
       contentKey={`card-${n}`}
-      initial={card}
-      withImage
+      initial={initial}
+      withMedia
       validate={validateCard}
-      toData={(d, url) => ({
-        ...d,
-        imageUrl: url ?? d.imageUrl,
-        linkHref: d.linkHref.trim(),
-        badgeHref: d.badge.trim() ? (d.badgeHref ?? '').trim() : '',
-        stampHref: d.stamp.trim() ? (d.stampHref ?? '').trim() : '',
-      })}
-      fields={(d, set, disabled) => {
+      toData={(d, media) => {
+        const next: OfferingCard = {
+          ...d,
+          linkHref: d.linkHref.trim(),
+          badgeHref: d.badge.trim() ? (d.badgeHref ?? '').trim() : '',
+          stampHref: d.stamp.trim() ? (d.stampHref ?? '').trim() : '',
+        };
+        if (!media) return next;
+        if (media.media_type === 'video') {
+          return {
+            ...next,
+            mediaKind: 'video' as const,
+            videoUrl: media.media_url,
+            posterUrl: media.poster_url ?? next.posterUrl,
+          };
+        }
+        return {
+          ...next,
+          mediaKind: 'image' as const,
+          imageUrl: media.media_url,
+        };
+      }}
+      fields={(d, set, disabled, media) => {
         const menuLink = isMenuHref(d.linkHref);
         const selection = menuLink ? selectionFromMenuHref(d.linkHref, menuSections) : 'all';
         const hasBadge = Boolean(d.badge.trim());
@@ -529,6 +585,32 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
               ))}
             </fieldset>
             <fieldset className="home-edit-choices" disabled={disabled}>
+              <legend className="bt-field__label">Media</legend>
+              <Radio name={`media-${n}`} checked={d.mediaKind === 'video'} onChange={() => set({ ...d, mediaKind: 'video' })}>
+                Video
+              </Radio>
+              <Radio name={`media-${n}`} checked={d.mediaKind === 'image'} onChange={() => set({ ...d, mediaKind: 'image' })}>
+                Photo
+              </Radio>
+            </fieldset>
+            <FileUpload
+              label={d.mediaKind === 'video' ? 'Video' : 'Photo'}
+              accept="image/*,video/*"
+              multiple={false}
+              size="sm"
+              browseLabel="Choose file"
+              files={media.file ? [media.file] : []}
+              onFilesChange={(files) => {
+                const next = files[0] ?? null;
+                media.setFile(next);
+                if (next?.type.startsWith('video/')) set({ ...d, mediaKind: 'video' });
+                else if (next?.type.startsWith('image/')) set({ ...d, mediaKind: 'image' });
+              }}
+              disabled={disabled || !media.ready}
+            >
+              Leave empty to keep the current media. The card face shows a caption pill (label, or title if the label is empty).
+            </FileUpload>
+            <fieldset className="home-edit-choices" disabled={disabled}>
               <legend className="bt-field__label">Title style</legend>
               <Radio name={`title-${n}`} checked={d.titleStyle === 'display'} onChange={() => set({ ...d, titleStyle: 'display' })}>
                 Bold poster
@@ -537,9 +619,16 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
                 Elegant serif
               </Radio>
             </fieldset>
-            <TextField label="Title" value={d.title} disabled={disabled} onChange={(e) => set({ ...d, title: e.target.value })} />
+            <TextField
+              label="Title"
+              hint="Shown as the caption pill when Label is empty."
+              value={d.title}
+              disabled={disabled}
+              onChange={(e) => set({ ...d, title: e.target.value })}
+            />
             <TextField
               label="Label (optional)"
+              hint="Caption pill on the card. Leave empty to use the title."
               value={d.badge}
               disabled={disabled}
               onChange={(e) => {
@@ -547,6 +636,19 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
                 set({ ...d, badge, badgeHref: badge.trim() ? (d.badgeHref ?? '') : '' });
               }}
             />
+            <fieldset className="home-edit-choices" disabled={disabled}>
+              <legend className="bt-field__label">Caption position</legend>
+              {CAPTION_POSITIONS.map((position) => (
+                <Radio
+                  key={position}
+                  name={`caption-pos-${n}`}
+                  checked={d.captionPosition === position}
+                  onChange={() => set({ ...d, captionPosition: position })}
+                >
+                  {captionPositionLabel[position]}
+                </Radio>
+              ))}
+            </fieldset>
             {hasBadge ? (
               <>
                 <fieldset className="home-edit-choices" disabled={disabled}>
@@ -605,7 +707,7 @@ export function CardEditor({ index, card }: { index: number; card: OfferingCard 
               </>
             ) : null}
             <TextField label="Text" hint={multiline} value={toBar(d.subtitle)} disabled={disabled} onChange={(e) => set({ ...d, subtitle: fromBar(e.target.value) })} />
-            <TextField label="Photo description" value={d.imageAlt} disabled={disabled} onChange={(e) => set({ ...d, imageAlt: e.target.value })} />
+            <TextField label="Media description" value={d.imageAlt} disabled={disabled} onChange={(e) => set({ ...d, imageAlt: e.target.value })} />
             <TextField label="Link label" value={d.linkLabel} disabled={disabled} onChange={(e) => set({ ...d, linkLabel: e.target.value })} />
             <fieldset className="home-edit-choices" disabled={disabled}>
               <legend className="bt-field__label">Link destination</legend>
