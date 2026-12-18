@@ -1,0 +1,27 @@
+export const galleryContent = {
+  staff: {
+    title: 'Gallery',
+    syncNow: 'Sync now',
+    syncing: 'Syncing…',
+    configuredAs: (username: string) => `Feedframer connected as @${username}`,
+    configured: 'Feedframer API key is set',
+    missingKey:
+      'Add FEEDFRAMER_API_KEY to Worker secrets after connecting @eatbottega in the Feedframer dashboard (Premium for 10+ posts).',
+    lastSync: (when: string) => `Last sync ${when}`,
+    neverSynced: 'Not synced yet',
+    syncError: (message: string) => `Last sync failed: ${message}`,
+    postsOnHome: 'Posts on the home page',
+    postsHint: 'Newest posts fill the strip after any pins. Default is 10.',
+    saveSettings: 'Save settings',
+    pin: 'Pin',
+    unpin: 'Unpin',
+    hide: 'Hide',
+    show: 'Show',
+    alt: 'Alt text',
+    altHint: 'Optional. Instagram does not send alt text; blank uses the caption.',
+    saveAlt: 'Save alt',
+    openPost: 'Open on Instagram',
+    noPosts: 'No synced posts yet. Sync after the Feedframer key is configured.',
+    setupHint: 'Connect the Instagram account in Feedframer, then sync here. The home strip keeps Bottega styling.',
+  },
+} as const;

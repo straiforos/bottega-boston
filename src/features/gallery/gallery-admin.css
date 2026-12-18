@@ -1,0 +1,24 @@
+.gallery-admin-thumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bt-space-md);
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+.gallery-admin-thumb img {
+  width: calc(var(--bt-space-8) * 3);
+  height: calc(var(--bt-space-8) * 4);
+  object-fit: cover;
+  border: var(--bt-border-thin) solid var(--bt-terracotta-border);
+}
+.gallery-admin-thumb label {
+  display: grid;
+  gap: var(--bt-space-2xs);
+  margin-top: var(--bt-space-sm);
+}
+.gallery-admin-thumb input[type='text'],
+.admin-row input[type='number'] {
+  font: inherit;
+  max-width: 100%;
+}

@@ -12,16 +12,25 @@ export function GalleryTile({ item }: { item: GalleryItem }) {
     );
   }
   const srcSet = item.versions.length ? item.versions.map((v) => `${v.url} ${v.width}w`).join(', ') : undefined;
+  const image = (
+    <img
+      src={item.versions[0]?.url ?? item.url}
+      srcSet={srcSet}
+      sizes="(max-width: 900px) 50vw, 25vw"
+      loading="lazy"
+      decoding="async"
+      alt={item.alt}
+    />
+  );
   return (
     <figure className="gallery-item">
-      <img
-        src={item.versions[0]?.url ?? item.url}
-        srcSet={srcSet}
-        sizes="(max-width: 900px) 50vw, 25vw"
-        loading="lazy"
-        decoding="async"
-        alt={item.alt}
-      />
+      {item.permalink ? (
+        <a href={item.permalink} target="_blank" rel="noopener noreferrer" aria-label={item.alt}>
+          {image}
+        </a>
+      ) : (
+        image
+      )}
       {item.caption && (
         <figcaption>
           <PillLabel variant="mustard">{item.caption}</PillLabel>

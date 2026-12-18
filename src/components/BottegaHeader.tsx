@@ -81,6 +81,9 @@ export function BottegaHeader() {
             <HeaderLink className="bt-menu-overlay__link" to="/admin/requests">
               {nav.adminRequests}
             </HeaderLink>
+            <HeaderLink className="bt-menu-overlay__link" to="/admin/gallery">
+              {nav.adminGallery}
+            </HeaderLink>
           </MenuSubmenu>
         )}
       </SiteHeader>

@@ -33,6 +33,7 @@ export const restaurantContent = {
     adminEvents: 'Events',
     adminAnnouncements: 'Announcements',
     adminRequests: 'Requests',
+    adminGallery: 'Gallery',
   },
   metadata: {
     home: {

@@ -5,6 +5,13 @@
   position: relative;
   border: var(--bt-border-thin) solid var(--bt-terracotta-border);
 }
+.gallery-item > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
 .gallery-item img,
 .gallery-item video {
   width: 100%;

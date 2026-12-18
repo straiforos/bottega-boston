@@ -2,19 +2,39 @@ import { queryOptions } from '@tanstack/react-query';
 import type { ProcessedMedia } from '@/lib/media/process-media';
 import { uploadBlob } from '@/lib/r2/upload-client';
 import {
-  createTile as createTileFn,
-  deleteTile as deleteTileFn,
   fetchGallery,
-  saveTile as saveTileFn,
-  setTileOrder as setTileOrderFn,
+  fetchGalleryAdmin,
+  saveGallerySettings as saveGallerySettingsFn,
+  setGalleryItemAlt as setGalleryItemAltFn,
+  setGalleryItemHidden as setGalleryItemHiddenFn,
+  syncGalleryFeed as syncGalleryFeedFn,
 } from './gallery.functions';
-import { buildGalleryItems, moveTile, validateTileDraft, type MediaVersion, type TileDraft } from './gallery-shared';
+import {
+  buildGalleryItems,
+  moveTile,
+  parseGallerySettings,
+  resolvePublicGallery,
+  validateTileDraft,
+  type MediaVersion,
+  type TileDraft,
+} from './gallery-shared';
 
-export { buildGalleryItems, moveTile, validateTileDraft };
+export {
+  buildGalleryItems,
+  moveTile,
+  parseGallerySettings,
+  resolvePublicGallery,
+  validateTileDraft,
+};
 export type { GalleryRow } from './gallery-shared';
 export const GALLERY_PREFIX = 'gallery-media';
 
 export const galleryQueryOptions = queryOptions({ queryKey: ['gallery'], queryFn: () => fetchGallery() });
+
+export const galleryAdminQueryOptions = queryOptions({
+  queryKey: ['gallery-admin'],
+  queryFn: () => fetchGalleryAdmin(),
+});
 
 /** Upload every processed version; returns the columns to write on the tile. */
 export async function uploadTileMedia(tileId: string, media: ProcessedMedia) {
@@ -38,19 +58,20 @@ export async function uploadTileMedia(tileId: string, media: ProcessedMedia) {
   };
 }
 
-export async function saveTile(id: string, draft: TileDraft, media?: Awaited<ReturnType<typeof uploadTileMedia>>) {
-  await saveTileFn({ data: { id, draft, media } });
+export async function saveGallerySettings(limit: number, pinnedIds: string[]) {
+  await saveGallerySettingsFn({ data: { limit, pinnedIds } });
 }
 
-export async function createTile(sortOrder: number) {
-  const { id } = await createTileFn({ data: { sortOrder } });
-  return id;
+export async function setGalleryItemHidden(id: string, hidden: boolean) {
+  await setGalleryItemHiddenFn({ data: { id, hidden } });
 }
 
-export async function deleteTile(id: string) {
-  await deleteTileFn({ data: id });
+export async function setGalleryItemAlt(id: string, alt: string) {
+  await setGalleryItemAltFn({ data: { id, alt } });
 }
 
-export async function setTileOrder(updates: { id: string; sortOrder: number }[]) {
-  await setTileOrderFn({ data: updates });
+export async function syncGalleryFeed() {
+  return syncGalleryFeedFn();
 }
+
+export type { TileDraft };

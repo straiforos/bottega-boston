@@ -34,17 +34,33 @@ export const menuItems = sqliteTable(
   (t) => [index('menu_items_section_idx').on(t.sectionId, t.sortOrder)],
 );
 
-export const galleryItems = sqliteTable('gallery_items', {
-  id: text('id').primaryKey(),
-  mediaType: text('media_type').notNull().default('image'),
-  assetKey: text('asset_key'),
-  mediaUrl: text('media_url'),
-  posterUrl: text('poster_url'),
-  variants: text('variants', { mode: 'json' }).$type<unknown>(),
-  alt: text('alt').notNull().default(''),
-  caption: text('caption').notNull().default(''),
-  sortOrder: integer('sort_order').notNull().default(0),
-  updatedAt: text('updated_at').notNull().default(now),
+export const galleryItems = sqliteTable(
+  'gallery_items',
+  {
+    id: text('id').primaryKey(),
+    mediaType: text('media_type').notNull().default('image'),
+    assetKey: text('asset_key'),
+    mediaUrl: text('media_url'),
+    posterUrl: text('poster_url'),
+    variants: text('variants', { mode: 'json' }).$type<unknown>(),
+    alt: text('alt').notNull().default(''),
+    caption: text('caption').notNull().default(''),
+    sortOrder: integer('sort_order').notNull().default(0),
+    updatedAt: text('updated_at').notNull().default(now),
+    instagramId: text('instagram_id'),
+    permalink: text('permalink'),
+    postedAt: text('posted_at'),
+    hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
+  },
+  (t) => [uniqueIndex('gallery_items_instagram_id_uq').on(t.instagramId)],
+);
+
+/** Singleton Feedframer sync status for the home gallery (no OAuth tokens). */
+export const galleryFeedStatus = sqliteTable('gallery_feed_status', {
+  id: text('id').primaryKey().default('site'),
+  username: text('username'),
+  lastSyncedAt: text('last_synced_at'),
+  lastSyncError: text('last_sync_error'),
 });
 
 export const clubSubscribers = sqliteTable('club_subscribers', {

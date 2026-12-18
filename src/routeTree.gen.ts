@@ -24,6 +24,7 @@ import { Route as Char91__componentChar93PreviewSplatRouteImport } from './route
 import { Route as Char91__mockupChar93PreviewSplatRouteImport } from './routes/[__mockup].preview.$'
 import { Route as SiteAdminAnnouncementsRouteImport } from './routes/_site/admin.announcements'
 import { Route as SiteAdminEventsRouteImport } from './routes/_site/admin.events'
+import { Route as SiteAdminGalleryRouteImport } from './routes/_site/admin.gallery'
 import { Route as SiteAdminRequestsRouteImport } from './routes/_site/admin.requests'
 import { Route as SiteEmailsComposeRouteImport } from './routes/_site/emails_.compose'
 import { Route as SiteEmailsWelcomeRouteImport } from './routes/_site/emails_.welcome'
@@ -115,6 +116,11 @@ const SiteAdminEventsRoute = SiteAdminEventsRouteImport.update({
   path: '/admin/events',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteAdminGalleryRoute = SiteAdminGalleryRouteImport.update({
+  id: '/admin/gallery',
+  path: '/admin/gallery',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteAdminRequestsRoute = SiteAdminRequestsRouteImport.update({
   id: '/admin/requests',
   path: '/admin/requests',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/__mockup/preview/$': typeof Char91__mockupChar93PreviewSplatRoute
   '/admin/announcements': typeof SiteAdminAnnouncementsRoute
   '/admin/events': typeof SiteAdminEventsRoute
+  '/admin/gallery': typeof SiteAdminGalleryRoute
   '/admin/requests': typeof SiteAdminRequestsRoute
   '/emails/compose': typeof SiteEmailsComposeRoute
   '/emails/welcome': typeof SiteEmailsWelcomeRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/__mockup/preview/$': typeof Char91__mockupChar93PreviewSplatRoute
   '/admin/announcements': typeof SiteAdminAnnouncementsRoute
   '/admin/events': typeof SiteAdminEventsRoute
+  '/admin/gallery': typeof SiteAdminGalleryRoute
   '/admin/requests': typeof SiteAdminRequestsRoute
   '/emails/compose': typeof SiteEmailsComposeRoute
   '/emails/welcome': typeof SiteEmailsWelcomeRoute
@@ -264,6 +272,7 @@ export interface FileRoutesById {
   '/__mockup/preview/$': typeof Char91__mockupChar93PreviewSplatRoute
   '/_site/admin/announcements': typeof SiteAdminAnnouncementsRoute
   '/_site/admin/events': typeof SiteAdminEventsRoute
+  '/_site/admin/gallery': typeof SiteAdminGalleryRoute
   '/_site/admin/requests': typeof SiteAdminRequestsRoute
   '/_site/emails_/compose': typeof SiteEmailsComposeRoute
   '/_site/emails_/welcome': typeof SiteEmailsWelcomeRoute
@@ -296,6 +305,7 @@ export interface FileRouteTypes {
     | '/__mockup/preview/$'
     | '/admin/announcements'
     | '/admin/events'
+    | '/admin/gallery'
     | '/admin/requests'
     | '/emails/compose'
     | '/emails/welcome'
@@ -326,6 +336,7 @@ export interface FileRouteTypes {
     | '/__mockup/preview/$'
     | '/admin/announcements'
     | '/admin/events'
+    | '/admin/gallery'
     | '/admin/requests'
     | '/emails/compose'
     | '/emails/welcome'
@@ -357,6 +368,7 @@ export interface FileRouteTypes {
     | '/__mockup/preview/$'
     | '/_site/admin/announcements'
     | '/_site/admin/events'
+    | '/_site/admin/gallery'
     | '/_site/admin/requests'
     | '/_site/emails_/compose'
     | '/_site/emails_/welcome'
@@ -496,6 +508,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteAdminEventsRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/admin/gallery': {
+      id: '/_site/admin/gallery'
+      path: '/admin/gallery'
+      fullPath: '/admin/gallery'
+      preLoaderRoute: typeof SiteAdminGalleryRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/admin/requests': {
       id: '/_site/admin/requests'
       path: '/admin/requests'
@@ -607,6 +626,7 @@ interface SiteRouteChildren {
   SiteIndexRoute: typeof SiteIndexRoute
   SiteAdminAnnouncementsRoute: typeof SiteAdminAnnouncementsRoute
   SiteAdminEventsRoute: typeof SiteAdminEventsRoute
+  SiteAdminGalleryRoute: typeof SiteAdminGalleryRoute
   SiteAdminRequestsRoute: typeof SiteAdminRequestsRoute
   SiteEmailsComposeRoute: typeof SiteEmailsComposeRoute
   SiteEmailsWelcomeRoute: typeof SiteEmailsWelcomeRoute
@@ -626,6 +646,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteIndexRoute: SiteIndexRoute,
   SiteAdminAnnouncementsRoute: SiteAdminAnnouncementsRoute,
   SiteAdminEventsRoute: SiteAdminEventsRoute,
+  SiteAdminGalleryRoute: SiteAdminGalleryRoute,
   SiteAdminRequestsRoute: SiteAdminRequestsRoute,
   SiteEmailsComposeRoute: SiteEmailsComposeRoute,
   SiteEmailsWelcomeRoute: SiteEmailsWelcomeRoute,

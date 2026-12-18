@@ -6,6 +6,8 @@ declare namespace Cloudflare {
     GOOGLE_CLIENT_SECRET: string;
     /** Dedicated HMAC secret for staff cookies and OAuth state (falls back to GOOGLE_CLIENT_SECRET). */
     SESSION_SECRET: string;
+    /** Feedframer API key for the home gallery sync (Premium for 10+ posts). */
+    FEEDFRAMER_API_KEY: string;
     RESEND_API_KEY: string;
     RESEND_WEBHOOK_SECRET: string;
     CRON_SECRET: string;

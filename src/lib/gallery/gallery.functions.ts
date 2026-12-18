@@ -4,100 +4,140 @@ import { z } from 'zod';
 import { requireStaffSession } from '@/integrations/auth/session-middleware';
 import { db, schema } from '@/lib/db';
 import type { Json } from '@/lib/json';
-import { isSafeMediaUrl } from '@/lib/media-url';
-import { buildGalleryItems, validateTileDraft } from './gallery-shared';
+import { isGalleryFeedConfigured } from '@/lib/gallery/feed/create-gallery-feed';
+import { readFeedStatusRow } from '@/lib/gallery/feed/feed-status';
+import { runGalleryFeedSync } from '@/lib/gallery/feed/sync.server';
+import {
+  MAX_GALLERY_LIMIT,
+  MIN_GALLERY_LIMIT,
+  parseGallerySettings,
+  resolvePublicGallery,
+} from './gallery-shared';
 
-const safeUrl = z.string().max(2000).refine(isSafeMediaUrl, 'Media URL must be https:// or a site path');
+function mapGalleryRows(rows: (typeof schema.galleryItems.$inferSelect)[]) {
+  return rows.map((r) => ({
+    id: r.id,
+    media_type: r.mediaType,
+    asset_key: r.assetKey,
+    media_url: r.mediaUrl,
+    poster_url: r.posterUrl,
+    variants: r.variants as Json | null,
+    alt: r.alt,
+    caption: r.caption,
+    sort_order: r.sortOrder,
+    instagram_id: r.instagramId,
+    permalink: r.permalink,
+    posted_at: r.postedAt,
+    hidden: r.hidden,
+  }));
+}
 
-const mediaSchema = z
-  .object({
-    media_type: z.enum(['image', 'video']),
-    asset_key: z.null(),
-    media_url: safeUrl,
-    poster_url: safeUrl.nullable(),
-    variants: z.array(z.object({ key: z.string(), url: safeUrl, width: z.number() })),
-  })
-  .optional();
+async function loadGallerySettings() {
+  const row = await db().query.homeContent.findFirst({
+    where: eq(schema.homeContent.key, 'gallery'),
+  });
+  return parseGallerySettings(row?.data);
+}
 
 export const fetchGallery = createServerFn({ method: 'GET' }).handler(async () => {
   const rows = await db().select().from(schema.galleryItems);
-  return buildGalleryItems(
-    rows.map((r) => ({
-      id: r.id,
-      media_type: r.mediaType,
-      asset_key: r.assetKey,
-      media_url: r.mediaUrl,
-      poster_url: r.posterUrl,
-      variants: r.variants as Json | null,
-      alt: r.alt,
-      caption: r.caption,
-      sort_order: r.sortOrder,
-    })),
-  );
+  const settings = await loadGallerySettings();
+  return resolvePublicGallery(mapGalleryRows(rows), settings);
 });
 
-export const saveTile = createServerFn({ method: 'POST' })
+export const fetchGalleryAdmin = createServerFn({ method: 'GET' })
+  .middleware([requireStaffSession])
+  .handler(async () => {
+    const configured = isGalleryFeedConfigured();
+    const [statusRow, settings, rows] = await Promise.all([
+      readFeedStatusRow(),
+      loadGallerySettings(),
+      db().select().from(schema.galleryItems),
+    ]);
+    const mapped = mapGalleryRows(rows);
+    const igRows = mapped
+      .filter((r) => r.instagram_id)
+      .sort((a, b) => (b.posted_at ?? '').localeCompare(a.posted_at ?? ''));
+    return {
+      feed: {
+        configured,
+        username: statusRow?.username ?? null,
+        lastSyncedAt: statusRow?.lastSyncedAt ?? null,
+        lastSyncError: statusRow?.lastSyncError ?? null,
+      },
+      settings,
+      items: igRows.map((r) => ({
+        id: r.id,
+        instagramId: r.instagram_id!,
+        url: r.media_url ?? '',
+        alt: r.alt,
+        caption: r.caption,
+        permalink: r.permalink,
+        postedAt: r.posted_at,
+        hidden: Boolean(r.hidden),
+        pinned: settings.pinnedIds.includes(r.id),
+      })),
+    };
+  });
+
+export const saveGallerySettings = createServerFn({ method: 'POST' })
   .middleware([requireStaffSession])
   .inputValidator((input: unknown) =>
     z
       .object({
-        id: z.string().min(1).max(80),
-        draft: z.object({ alt: z.string(), caption: z.string() }),
-        media: mediaSchema,
+        limit: z.number().int().min(MIN_GALLERY_LIMIT).max(MAX_GALLERY_LIMIT),
+        pinnedIds: z.array(z.string().min(1).max(80)).max(MAX_GALLERY_LIMIT),
       })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const error = validateTileDraft(data.draft);
-    if (error) throw new Error(error);
+    await db()
+      .insert(schema.homeContent)
+      .values({
+        key: 'gallery',
+        data: { limit: data.limit, pinnedIds: data.pinnedIds },
+        updatedAt: new Date().toISOString(),
+      })
+      .onConflictDoUpdate({
+        target: schema.homeContent.key,
+        set: {
+          data: { limit: data.limit, pinnedIds: data.pinnedIds },
+          updatedAt: new Date().toISOString(),
+        },
+      });
+    return { ok: true };
+  });
+
+export const setGalleryItemHidden = createServerFn({ method: 'POST' })
+  .middleware([requireStaffSession])
+  .inputValidator((input: unknown) =>
+    z.object({ id: z.string().min(1).max(80), hidden: z.boolean() }).parse(input),
+  )
+  .handler(async ({ data }) => {
     await db()
       .update(schema.galleryItems)
-      .set({
-        alt: data.draft.alt.trim(),
-        caption: data.draft.caption.trim(),
-        updatedAt: new Date().toISOString(),
-        ...(data.media
-          ? {
-              mediaType: data.media.media_type,
-              assetKey: null,
-              mediaUrl: data.media.media_url,
-              posterUrl: data.media.poster_url,
-              variants: data.media.variants as unknown as Json,
-            }
-          : {}),
-      })
+      .set({ hidden: data.hidden, updatedAt: new Date().toISOString() })
       .where(eq(schema.galleryItems.id, data.id));
     return { ok: true };
   });
 
-export const createTile = createServerFn({ method: 'POST' })
-  .middleware([requireStaffSession])
-  .inputValidator((input: unknown) => z.object({ sortOrder: z.number().int() }).parse(input))
-  .handler(async ({ data }) => {
-    const id = `tile-${crypto.randomUUID()}`;
-    await db().insert(schema.galleryItems).values({ id, sortOrder: data.sortOrder, alt: '', caption: '' });
-    return { id };
-  });
-
-export const deleteTile = createServerFn({ method: 'POST' })
-  .middleware([requireStaffSession])
-  .inputValidator((input: unknown) => z.string().min(1).max(80).parse(input))
-  .handler(async ({ data: id }) => {
-    await db().delete(schema.galleryItems).where(eq(schema.galleryItems.id, id));
-    return { ok: true };
-  });
-
-export const setTileOrder = createServerFn({ method: 'POST' })
+export const setGalleryItemAlt = createServerFn({ method: 'POST' })
   .middleware([requireStaffSession])
   .inputValidator((input: unknown) =>
-    z.array(z.object({ id: z.string(), sortOrder: z.number().int() })).parse(input),
+    z.object({ id: z.string().min(1).max(80), alt: z.string().max(200) }).parse(input),
   )
-  .handler(async ({ data: updates }) => {
-    for (const update of updates) {
-      await db()
-        .update(schema.galleryItems)
-        .set({ sortOrder: update.sortOrder })
-        .where(eq(schema.galleryItems.id, update.id));
-    }
+  .handler(async ({ data }) => {
+    await db()
+      .update(schema.galleryItems)
+      .set({ alt: data.alt.trim(), updatedAt: new Date().toISOString() })
+      .where(eq(schema.galleryItems.id, data.id));
     return { ok: true };
+  });
+
+export const syncGalleryFeed = createServerFn({ method: 'POST' })
+  .middleware([requireStaffSession])
+  .handler(async () => {
+    const result = await runGalleryFeedSync();
+    if (!result.ok) throw new Error(result.error ?? 'Sync failed');
+    return result;
   });

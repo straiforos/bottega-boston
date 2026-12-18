@@ -147,6 +147,7 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          FEEDFRAMER_API_KEY: ${{ secrets.FEEDFRAMER_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_WEBHOOK_SECRET: ${{ secrets.RESEND_WEBHOOK_SECRET }}
           S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
@@ -163,6 +164,7 @@ jobs:
             "GOOGLE_CLIENT_ID",
             "GOOGLE_CLIENT_SECRET",
             "SESSION_SECRET",
+            "FEEDFRAMER_API_KEY",
             "RESEND_API_KEY",
             "RESEND_WEBHOOK_SECRET",
             "S3_ACCESS_KEY_ID",

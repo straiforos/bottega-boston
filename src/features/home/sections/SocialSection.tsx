@@ -2,32 +2,23 @@ import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/design-system/bottega-f5161c';
 import { ArrowIcon } from '@/components/ArrowIcon';
 import { restaurantContent } from '@/content/en/restaurant';
-import { useStaffSession } from '@/hooks/useStaffSession';
 import { galleryQueryOptions } from '@/lib/gallery/gallery-api';
 import { fallbackGallery } from '@/lib/gallery/gallery-assets';
-import { AddTile } from '../admin/AddTile';
-import { EditableTile } from '../admin/EditableTile';
 import { GalleryTile } from '../components/GalleryTile';
 import { useScrollArrows } from '../hooks/useScrollArrows';
 
 export function SocialSection() {
   const { data: items = fallbackGallery } = useQuery(galleryQueryOptions);
-  const { isAdmin } = useStaffSession();
-  const arrows = useScrollArrows<HTMLDivElement>([items.length, isAdmin]);
+  const arrows = useScrollArrows<HTMLDivElement>([items.length]);
   const labels = restaurantContent.media;
 
   return (
     <section className="social-section">
       <div className="gallery-strip">
         <div className="gallery" ref={arrows.ref}>
-          {items.map((item) =>
-            isAdmin ? (
-              <EditableTile key={item.id} item={item} items={items} />
-            ) : (
-              <GalleryTile key={item.id} item={item} />
-            ),
-          )}
-          {isAdmin && <AddTile nextSortOrder={(items.at(-1)?.sortOrder ?? 0) + 1} />}
+          {items.map((item) => (
+            <GalleryTile key={item.id} item={item} />
+          ))}
         </div>
         {arrows.canPrev && (
           <span className="gallery-arrow" data-side="prev">

@@ -10,7 +10,7 @@
   // Custom domains are owned by OpenTofu (infra/cloudflare). Keep routes empty in git;
   // CI attaches bottega.boston and www.bottega.boston after the Worker script exists.
   "triggers": {
-    "crons": ["*/5 * * * *"]
+    "crons": ["*/5 * * * *", "0 */6 * * *"]
   },
   "d1_databases": [
     {
