@@ -1,0 +1,272 @@
+name: Migrate Cloudflare account
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: prepare copies data to the client account; cutover finishes DNS; cleanup-source removes the old account resources
+        type: choice
+        required: true
+        options: [prepare, cutover, cleanup-source]
+      confirm:
+        description: Required for cleanup-source. Type bottega.boston
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: ${{ inputs.phase == 'prepare' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Require destination secrets
+        env:
+          DEST_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+          DEST_CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          DEST_S3_ACCESS_KEY_ID: ${{ secrets.DEST_S3_ACCESS_KEY_ID }}
+          DEST_S3_SECRET_ACCESS_KEY: ${{ secrets.DEST_S3_SECRET_ACCESS_KEY }}
+          DEST_S3_ENDPOINT: ${{ secrets.DEST_S3_ENDPOINT }}
+        run: |
+          for key in DEST_CLOUDFLARE_ACCOUNT_ID DEST_CLOUDFLARE_API_TOKEN DEST_S3_ACCESS_KEY_ID DEST_S3_SECRET_ACCESS_KEY DEST_S3_ENDPOINT; do
+            if [ -z "${!key}" ]; then
+              echo "::error::$key secret is required"
+              exit 1
+            fi
+          done
+      - name: Probe destination R2 S3 endpoint
+        env:
+          DEST_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+          DEST_S3_ENDPOINT: ${{ secrets.DEST_S3_ENDPOINT }}
+        run: |
+          RAW="${DEST_S3_ENDPOINT%/}"
+          if [[ "$RAW" =~ ^https://[a-f0-9]{32}\.r2\.cloudflarestorage\.com$ ]]; then
+            ENDPOINT="$RAW"
+          else
+            ENDPOINT="https://${DEST_CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          fi
+          echo "DEST_S3_ENDPOINT=${ENDPOINT}" >> "$GITHUB_ENV"
+          curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 10 --max-time 20 "${ENDPOINT}/"
+      - name: Create destination D1 and R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/migrate/ensure-dest-resources.mjs
+      - name: Copy DNS onto the pending destination zone
+        env:
+          SOURCE_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DEST_CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+        run: node scripts/migrate/copy-zone-dns.mjs
+      - name: Copy R2 media
+        env:
+          SOURCE_S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          SOURCE_S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          SOURCE_S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          SOURCE_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEST_S3_ACCESS_KEY_ID: ${{ secrets.DEST_S3_ACCESS_KEY_ID }}
+          DEST_S3_SECRET_ACCESS_KEY: ${{ secrets.DEST_S3_SECRET_ACCESS_KEY }}
+        run: |
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          SRC_ENDPOINT="${SOURCE_S3_ENDPOINT%/}"
+          if [[ ! "$SRC_ENDPOINT" =~ ^https://[a-f0-9]{32}\.r2\.cloudflarestorage\.com$ ]]; then
+            SRC_ENDPOINT="https://${SOURCE_CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          fi
+          export RCLONE_CONFIG_SRC_TYPE=s3
+          export RCLONE_CONFIG_SRC_PROVIDER=Cloudflare
+          export RCLONE_CONFIG_SRC_ACCESS_KEY_ID="$SOURCE_S3_ACCESS_KEY_ID"
+          export RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY="$SOURCE_S3_SECRET_ACCESS_KEY"
+          export RCLONE_CONFIG_SRC_ENDPOINT="$SRC_ENDPOINT"
+          export RCLONE_CONFIG_DEST_TYPE=s3
+          export RCLONE_CONFIG_DEST_PROVIDER=Cloudflare
+          export RCLONE_CONFIG_DEST_ACCESS_KEY_ID="$DEST_S3_ACCESS_KEY_ID"
+          export RCLONE_CONFIG_DEST_SECRET_ACCESS_KEY="$DEST_S3_SECRET_ACCESS_KEY"
+          export RCLONE_CONFIG_DEST_ENDPOINT="$DEST_S3_ENDPOINT"
+          rclone sync src:bottega-media dest:bottega-media --s3-no-check-bucket --checksum --transfers 16
+      - name: Copy D1
+        env:
+          SOURCE_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SOURCE_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEST_CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          DEST_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/migrate/copy-d1.mjs
+      - name: Render destination Wrangler config
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          D1_DATABASE_ID="$(bunx wrangler d1 list --json | node -e 'const rows=JSON.parse(require("fs").readFileSync(0,"utf8")); const row=rows.find(r=>r.name==="bottega"); if(!row) process.exit(1); process.stdout.write(row.uuid)')"
+          echo "D1_DATABASE_ID=$D1_DATABASE_ID" >> "$GITHUB_ENV"
+          D1_DATABASE_ID="$D1_DATABASE_ID" node scripts/render-wrangler-config.mjs
+      - name: Apply D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler d1 migrations apply bottega --remote --config wrangler.ci.json
+      - name: Build
+        env:
+          VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_BROWSER_KEY }}
+          CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true'
+        run: bun run build
+      - name: Patch deploy config and disable crons
+        run: |
+          WRANGLER_CONFIG_MODE=dist D1_DATABASE_ID="$D1_DATABASE_ID" node scripts/render-wrangler-config.mjs
+          WRANGLER_CRONS=off node scripts/migrate/patch-wrangler-crons.mjs
+      - name: Deploy destination Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config dist/server/wrangler.json
+      - name: Write destination Worker secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          FEEDFRAMER_API_KEY: ${{ secrets.FEEDFRAMER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_WEBHOOK_SECRET: ${{ secrets.RESEND_WEBHOOK_SECRET }}
+          S3_ACCESS_KEY_ID: ${{ secrets.DEST_S3_ACCESS_KEY_ID }}
+          S3_ENDPOINT: ${{ secrets.DEST_S3_ENDPOINT }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.DEST_S3_SECRET_ACCESS_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+        run: |
+          python3 - <<'PY' > /tmp/bottega-secrets.json
+          import json, os
+          keys = [
+            "CRON_SECRET","GOOGLE_CLIENT_ID","GOOGLE_CLIENT_SECRET","SESSION_SECRET",
+            "FEEDFRAMER_API_KEY","GEMINI_API_KEY","RESEND_API_KEY","RESEND_WEBHOOK_SECRET",
+            "S3_ACCESS_KEY_ID","S3_ENDPOINT","S3_SECRET_ACCESS_KEY","TURNSTILE_SECRET_KEY",
+            "TURNSTILE_SITE_KEY","R2_PUBLIC_BASE_URL",
+          ]
+          print(json.dumps({k: os.environ[k] for k in keys if os.environ.get(k)}))
+          PY
+          bunx wrangler secret bulk /tmp/bottega-secrets.json --config dist/server/wrangler.json
+          rm -f /tmp/bottega-secrets.json
+      - name: Smoke destination workers.dev
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node scripts/migrate/print-dest-status.mjs
+          HOST="$(node --input-type=module -e 'import { cf, config, requireConfig } from "./scripts/migrate/cf-api.mjs"; requireConfig(["apiToken","accountId"]); const sub=await cf("/accounts/"+config.accountId+"/workers/subdomain"); if(!sub?.subdomain) process.exit(1); process.stdout.write("https://"+config.workerName+"."+sub.subdomain+".workers.dev")')"
+          SMOKE_ORIGIN="$HOST" node scripts/migrate/smoke-site.mjs
+
+  cutover:
+    if: ${{ inputs.phase == 'cutover' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Final D1 copy
+        env:
+          SOURCE_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SOURCE_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEST_CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          DEST_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/migrate/copy-d1.mjs
+      - name: Final R2 copy
+        env:
+          SOURCE_S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+          SOURCE_S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          SOURCE_S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          SOURCE_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEST_S3_ACCESS_KEY_ID: ${{ secrets.DEST_S3_ACCESS_KEY_ID }}
+          DEST_S3_SECRET_ACCESS_KEY: ${{ secrets.DEST_S3_SECRET_ACCESS_KEY }}
+          DEST_S3_ENDPOINT: ${{ secrets.DEST_S3_ENDPOINT }}
+          DEST_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          SRC_ENDPOINT="${SOURCE_S3_ENDPOINT%/}"
+          if [[ ! "$SRC_ENDPOINT" =~ ^https://[a-f0-9]{32}\.r2\.cloudflarestorage\.com$ ]]; then
+            SRC_ENDPOINT="https://${SOURCE_CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          fi
+          DEST_ENDPOINT="${DEST_S3_ENDPOINT%/}"
+          if [[ ! "$DEST_ENDPOINT" =~ ^https://[a-f0-9]{32}\.r2\.cloudflarestorage\.com$ ]]; then
+            DEST_ENDPOINT="https://${DEST_CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          fi
+          export RCLONE_CONFIG_SRC_TYPE=s3
+          export RCLONE_CONFIG_SRC_PROVIDER=Cloudflare
+          export RCLONE_CONFIG_SRC_ACCESS_KEY_ID="$SOURCE_S3_ACCESS_KEY_ID"
+          export RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY="$SOURCE_S3_SECRET_ACCESS_KEY"
+          export RCLONE_CONFIG_SRC_ENDPOINT="$SRC_ENDPOINT"
+          export RCLONE_CONFIG_DEST_TYPE=s3
+          export RCLONE_CONFIG_DEST_PROVIDER=Cloudflare
+          export RCLONE_CONFIG_DEST_ACCESS_KEY_ID="$DEST_S3_ACCESS_KEY_ID"
+          export RCLONE_CONFIG_DEST_SECRET_ACCESS_KEY="$DEST_S3_SECRET_ACCESS_KEY"
+          export RCLONE_CONFIG_DEST_ENDPOINT="$DEST_ENDPOINT"
+          rclone sync src:bottega-media dest:bottega-media --s3-no-check-bucket --checksum --transfers 16
+      - name: Wait for destination zone Active
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+        run: |
+          echo "Switch Namecheap nameservers now if you have not already."
+          node scripts/migrate/print-dest-status.mjs
+          node scripts/migrate/wait-zone-active.mjs
+      - name: Attach custom domains
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node scripts/ensure-workers-apex.mjs
+          node scripts/migrate/attach-custom-domains.mjs
+      - name: Redeploy destination Worker with crons
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+          VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_BROWSER_KEY }}
+          CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true'
+        run: |
+          D1_DATABASE_ID="$(bunx wrangler d1 list --json | node -e 'const rows=JSON.parse(require("fs").readFileSync(0,"utf8")); const row=rows.find(r=>r.name==="bottega"); if(!row) process.exit(1); process.stdout.write(row.uuid)')"
+          bun run build
+          WRANGLER_CONFIG_MODE=dist D1_DATABASE_ID="$D1_DATABASE_ID" node scripts/render-wrangler-config.mjs
+          WRANGLER_CRONS=on node scripts/migrate/patch-wrangler-crons.mjs
+          bunx wrangler deploy --config dist/server/wrangler.json
+      - name: Smoke live site
+        run: |
+          SMOKE_ORIGIN=https://bottega.boston node scripts/migrate/smoke-site.mjs
+          curl -sI https://www.bottega.boston | head -n 15
+
+  cleanup:
+    if: ${{ inputs.phase == 'cleanup-source' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Delete source Worker, D1, and R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLEANUP_CONFIRM: ${{ inputs.confirm }}
+        run: node scripts/migrate/cleanup-source.mjs
