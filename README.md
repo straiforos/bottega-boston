@@ -55,6 +55,7 @@ bun run runtime:reset:local   # if Miniflare dies on _cf_ALARM
 - Google OAuth: add `http://localhost:8080/api/auth/callback` in the Google Cloud console; keep your email in the staff allowlist seed.
 - Maps / Turnstile: allow `localhost:8080` (and preview origin) on the browser key / widget hostnames.
 - Staff media **uploads** still need real Cloudflare `S3_*` credentials in `.dev.vars`. Guest browse works offline after `media:seed:local`.
+- Staff menu photo polish needs `GEMINI_API_KEY` in `.dev.vars` (Worker) and in `.env` for local CLI scripts.
 
 ## Deploy
 

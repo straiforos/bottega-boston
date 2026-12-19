@@ -38,6 +38,7 @@ import { Route as ApiPublicSendScheduledRouteImport } from './routes/api/public/
 import { Route as ApiPublicUnsubscribeRouteImport } from './routes/api/public/unsubscribe'
 import { Route as SiteAdminAnnouncementsAnnouncementIdRouteImport } from './routes/_site/admin.announcements_.$announcementId'
 import { Route as SiteAdminEventsEventIdRouteImport } from './routes/_site/admin.events_.$eventId'
+import { Route as SiteAdminMenuDishIdRouteImport } from './routes/_site/admin.menu.$dishId'
 import { Route as SiteEmailsTemplateKeyRouteImport } from './routes/_site/emails_.template.$key'
 
 const SiteRoute = SiteRouteImport.update({
@@ -187,6 +188,11 @@ const SiteAdminEventsEventIdRoute = SiteAdminEventsEventIdRouteImport.update({
   path: '/admin/events/$eventId',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteAdminMenuDishIdRoute = SiteAdminMenuDishIdRouteImport.update({
+  id: '/admin/menu/$dishId',
+  path: '/admin/menu/$dishId',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteEmailsTemplateKeyRoute = SiteEmailsTemplateKeyRouteImport.update({
   id: '/emails_/template/$key',
   path: '/emails/template/$key',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/admin/announcements/$announcementId': typeof SiteAdminAnnouncementsAnnouncementIdRoute
   '/admin/events/$eventId': typeof SiteAdminEventsEventIdRoute
+  '/admin/menu/$dishId': typeof SiteAdminMenuDishIdRoute
   '/emails/template/$key': typeof SiteEmailsTemplateKeyRoute
 }
 export interface FileRoutesByTo {
@@ -253,6 +260,7 @@ export interface FileRoutesByTo {
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/admin/announcements/$announcementId': typeof SiteAdminAnnouncementsAnnouncementIdRoute
   '/admin/events/$eventId': typeof SiteAdminEventsEventIdRoute
+  '/admin/menu/$dishId': typeof SiteAdminMenuDishIdRoute
   '/emails/template/$key': typeof SiteEmailsTemplateKeyRoute
 }
 export interface FileRoutesById {
@@ -286,6 +294,7 @@ export interface FileRoutesById {
   '/api/public/unsubscribe': typeof ApiPublicUnsubscribeRoute
   '/_site/admin/announcements_/$announcementId': typeof SiteAdminAnnouncementsAnnouncementIdRoute
   '/_site/admin/events_/$eventId': typeof SiteAdminEventsEventIdRoute
+  '/_site/admin/menu/$dishId': typeof SiteAdminMenuDishIdRoute
   '/_site/emails_/template/$key': typeof SiteEmailsTemplateKeyRoute
 }
 export interface FileRouteTypes {
@@ -319,6 +328,7 @@ export interface FileRouteTypes {
     | '/api/public/unsubscribe'
     | '/admin/announcements/$announcementId'
     | '/admin/events/$eventId'
+    | '/admin/menu/$dishId'
     | '/emails/template/$key'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -350,6 +360,7 @@ export interface FileRouteTypes {
     | '/api/public/unsubscribe'
     | '/admin/announcements/$announcementId'
     | '/admin/events/$eventId'
+    | '/admin/menu/$dishId'
     | '/emails/template/$key'
   id:
     | '__root__'
@@ -382,6 +393,7 @@ export interface FileRouteTypes {
     | '/api/public/unsubscribe'
     | '/_site/admin/announcements_/$announcementId'
     | '/_site/admin/events_/$eventId'
+    | '/_site/admin/menu/$dishId'
     | '/_site/emails_/template/$key'
   fileRoutesById: FileRoutesById
 }
@@ -606,6 +618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteAdminEventsEventIdRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/admin/menu/$dishId': {
+      id: '/_site/admin/menu/$dishId'
+      path: '/admin/menu/$dishId'
+      fullPath: '/admin/menu/$dishId'
+      preLoaderRoute: typeof SiteAdminMenuDishIdRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/emails_/template/$key': {
       id: '/_site/emails_/template/$key'
       path: '/emails/template/$key'
@@ -633,6 +652,7 @@ interface SiteRouteChildren {
   SiteEventsRequestRoute: typeof SiteEventsRequestRoute
   SiteAdminAnnouncementsAnnouncementIdRoute: typeof SiteAdminAnnouncementsAnnouncementIdRoute
   SiteAdminEventsEventIdRoute: typeof SiteAdminEventsEventIdRoute
+  SiteAdminMenuDishIdRoute: typeof SiteAdminMenuDishIdRoute
   SiteEmailsTemplateKeyRoute: typeof SiteEmailsTemplateKeyRoute
 }
 
@@ -654,6 +674,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteAdminAnnouncementsAnnouncementIdRoute:
     SiteAdminAnnouncementsAnnouncementIdRoute,
   SiteAdminEventsEventIdRoute: SiteAdminEventsEventIdRoute,
+  SiteAdminMenuDishIdRoute: SiteAdminMenuDishIdRoute,
   SiteEmailsTemplateKeyRoute: SiteEmailsTemplateKeyRoute,
 }
 

@@ -206,6 +206,56 @@
 .dish-add {
   margin-top: var(--bt-space-lg);
 }
+.dish-editor-current {
+  margin: 0;
+  display: grid;
+  gap: var(--bt-space-xs);
+}
+.dish-editor-current img,
+.dish-studio-compare img {
+  display: block;
+  width: 100%;
+  max-width: 20rem;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--bt-cream);
+}
+.dish-editor-current figcaption,
+.dish-studio-compare figcaption {
+  font-size: var(--bt-text-sm);
+  color: var(--bt-body);
+}
+.dish-editor-studio .bt-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bt-space-xs);
+}
+.dish-studio-form {
+  display: grid;
+  gap: var(--bt-space-md);
+}
+.dish-studio-compare {
+  display: grid;
+  gap: var(--bt-space-md);
+}
+.dish-studio-compare figure {
+  margin: 0;
+  display: grid;
+  gap: var(--bt-space-xs);
+}
+.dish-studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bt-space-sm);
+}
+@media (min-width: 901px) {
+  .dish-studio-compare {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .dish-studio-compare img {
+    max-width: none;
+  }
+}
 /* User-requested red delete action: the library has no danger button variant. */
 .dish-delete {
   color: var(--bt-danger);

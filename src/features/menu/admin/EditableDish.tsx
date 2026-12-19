@@ -7,7 +7,15 @@ import { DishEditor } from './DishEditor';
 import { useMenuAdmin } from './useMenuAdmin';
 
 /** Dish card with in-place Edit/Delete for signed-in staff. */
-export function EditableDish({ item, priority }: { item: MenuItem; priority?: boolean }) {
+export function EditableDish({
+  item,
+  priority,
+  studioEnabled = false,
+}: {
+  item: MenuItem;
+  priority?: boolean;
+  studioEnabled?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -19,6 +27,9 @@ export function EditableDish({ item, priority }: { item: MenuItem; priority?: bo
       <DishEditor
         initial={{ name: item.name, price: item.price, description: item.description, tags: item.tags }}
         draftScope={`dish:${item.id}`}
+        dishId={item.id}
+        currentImageUrl={item.imageUrl}
+        studioEnabled={studioEnabled}
         onCancel={() => setEditing(false)}
         onSave={async (draft, photo) => {
           await admin.update(item.id, draft, photo);

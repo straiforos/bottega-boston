@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Card, Checkbox, FileUpload, TextField } from '@/design-system/bottega-f5161c';
+import { Button, Card, Checkbox, TextField } from '@/design-system/bottega-f5161c';
 import { useSnackbar } from '@/design-system/bottega-f5161c/bottega';
 import { adminDraftKey, useAdminDraft } from '@/lib/events/form-draft';
 import { useMediaDraft } from '@/lib/events/media-draft';
@@ -8,6 +8,7 @@ import { validateDishDraft } from '@/lib/menu/menu-api';
 import { DIETARY_OPTIONS, toggleTag } from '@/lib/menu/dietary';
 import { uploadSizeError } from '@/lib/media/process-image';
 import type { DishDraft } from '@/lib/menu/types';
+import { DishEditorPhoto } from './DishEditorPhoto';
 
 interface DishEditorProps {
   initial: DishDraft;
@@ -15,19 +16,36 @@ interface DishEditorProps {
   onCancel: () => void;
   /** Unique storage scope so unsaved edits survive an accidental refresh. */
   draftScope: string;
+  dishId?: string;
+  currentImageUrl?: string | null;
+  studioEnabled?: boolean;
 }
 
 /** Inline form used both to edit an existing dish and to add a new one. */
-export function DishEditor({ initial, onSave, onCancel, draftScope }: DishEditorProps) {
+export function DishEditor({
+  initial,
+  onSave,
+  onCancel,
+  draftScope,
+  dishId,
+  currentImageUrl,
+  studioEnabled = false,
+}: DishEditorProps) {
   const [draft, setDraft] = useState<DishDraft>(initial);
   const { show } = useSnackbar();
   const clearDraft = useAdminDraft(adminDraftKey(draftScope), draft, initial, setDraft);
-  const { file: photo, setFile: setPhoto, clearMedia, ready: mediaReady } = useMediaDraft(adminDraftKey(draftScope), () => show({ message: staffContent.mediaDraftFailed, variant: 'danger' }));
+  const {
+    file: photo,
+    setFile: setPhoto,
+    clearMedia,
+    ready: mediaReady,
+  } = useMediaDraft(adminDraftKey(draftScope), () =>
+    show({ message: staffContent.mediaDraftFailed, variant: 'danger' }),
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const descriptionId = useId();
   const t = staffContent.fields;
-
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const problem = validateDishDraft(draft) ?? (photo ? uploadSizeError(photo.size) : null);
@@ -89,20 +107,15 @@ export function DishEditor({ initial, onSave, onCancel, draftScope }: DishEditor
             </Checkbox>
           ))}
         </fieldset>
-        <FileUpload
-          label={t.photo}
-          accept="image/*"
-          multiple={false}
-          size="sm"
-          browseLabel={t.browse}
-          files={photo ? [photo] : []}
+        <DishEditorPhoto
+          photo={photo}
+          currentImageUrl={currentImageUrl}
+          dishId={dishId}
+          studioEnabled={studioEnabled}
           disabled={saving || !mediaReady}
-          onFilesChange={(files) => setPhoto(files[0] ?? null)}
+          onPhoto={setPhoto}
           onReject={() => setError(t.photoRejected)}
-          error={photo ? (uploadSizeError(photo.size) ?? undefined) : undefined}
-        >
-          {t.photoHint}
-        </FileUpload>
+        />
         {error && (
           <p className="bt-field__hint bt-field__hint--error" role="alert">
             {error}
@@ -112,11 +125,16 @@ export function DishEditor({ initial, onSave, onCancel, draftScope }: DishEditor
           <Button type="submit" size="sm" disabled={saving || !mediaReady}>
             {saving ? (photo ? staffContent.processing : staffContent.saving) : staffContent.save}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => {
-            clearDraft();
-            void clearMedia();
-            onCancel();
-          }} disabled={saving}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              clearDraft();
+              void clearMedia();
+              onCancel();
+            }}
+            disabled={saving}
+          >
             {staffContent.cancel}
           </Button>
         </div>

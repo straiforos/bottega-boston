@@ -17,6 +17,7 @@ import {
   type ChowNowMenuItem,
 } from '../src/lib/menu/chownow-photo-map';
 import { diningStudioSceneLines } from '../src/lib/menu/studio-scene';
+import { buildStudioPrompt } from '../src/lib/menu/studio-prompt';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'tmp/chownow-photos');
@@ -71,9 +72,7 @@ async function fetchMenuFromOrderPage(): Promise<ChowNowMenuItem[]> {
   });
   if (!response.ok) throw new Error(`ChowNow order page ${response.status}`);
   const html = await response.text();
-  const blocks = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map(
-    (m) => m[1],
-  );
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map((m) => m[1]);
   for (const block of blocks) {
     let data: unknown;
     try {
@@ -123,25 +122,7 @@ async function loadChowNowItems(): Promise<ChowNowMenuItem[]> {
 const CAKE_LAYOUT_REF_DISH = 'dish-50';
 
 function polishPrompt(dishName: string, description: string): string {
-  const detail = description.trim()
-    ? ` Menu description: ${description.trim()}`
-    : '';
-  const coffee =
-    /latte|cappuccino|macchiato|espresso|americano|caff|coffee|tea/i.test(dishName)
-      ? ' For coffee drinks: plain milk foam or crema only—no latte art, hearts, leaves, rosettes, or poured designs. This cafe does not do latte art.'
-      : '';
-  const isCake = /cake/i.test(`${dishName} ${description}`);
-  const requirePlate = /cake|tiramisu|pudding|cookie|cannol|nuvole|dolci|dessert/i.test(
-    `${dishName} ${description}`,
-  );
-  const cakeSlice = isCake
-    ? ' For cake: show ONE single triangular dining slice on the plate—never the whole cake, never a cake with a missing wedge, never a slice leaning against the rest. Keep the exact sponge layer count and fillings visible in the source cut face—do not invent extra layers.'
-    : '';
-  return [
-    `Polish this restaurant food photo of "${dishName}" into a clean studio product shot.${detail}${coffee}${cakeSlice}`,
-    'Keep the same dish identity, ingredients, portion size, and sauce colors so it still looks like what the kitchen serves.',
-    ...diningStudioSceneLines({ requirePlate }),
-  ].join(' ');
+  return buildStudioPrompt({ dishName, description, sectionName: 'Pasta' });
 }
 
 /** Second pass: keep polished cake identity, match Limoncello slice/camera only. */
@@ -190,7 +171,9 @@ async function editWithGemini(
   const payload = (await response.json()) as {
     error?: { message?: string };
     candidates?: Array<{
-      content?: { parts?: Array<{ inlineData?: { data?: string; mimeType?: string }; inline_data?: { data?: string } }> };
+      content?: {
+        parts?: Array<{ inlineData?: { data?: string; mimeType?: string }; inline_data?: { data?: string } }>;
+      };
     }>;
   };
   if (!response.ok) {
@@ -282,15 +265,10 @@ async function main() {
       );
       const isCake = /cake/i.test(`${site.name} ${site.description}`);
       const layoutRefPath = path.join(outDir, `${CAKE_LAYOUT_REF_DISH}.jpg`);
-      const useCakeLayout =
-        isCake && row.dishId !== CAKE_LAYOUT_REF_DISH && (await exists(layoutRefPath));
+      const useCakeLayout = isCake && row.dishId !== CAKE_LAYOUT_REF_DISH && (await exists(layoutRefPath));
       if (useCakeLayout) {
         console.log(`layout align ${row.dishId} ← ${CAKE_LAYOUT_REF_DISH}`);
-        polished = await editWithGemini(
-          apiKey,
-          [polished, await readFile(layoutRefPath)],
-          cakeLayoutAlignPrompt(),
-        );
+        polished = await editWithGemini(apiKey, [polished, await readFile(layoutRefPath)], cakeLayoutAlignPrompt());
       }
       await writeFile(polishedPath, polished);
       polishedCount += 1;

@@ -47,9 +47,9 @@ Label every attached image by role:
 
 **Lifestyle / hero** — keep subject identity; swap setting materials from a real photo; match original framing tightness when asked; omit props the user forbids.
 
-**Menu dining polish** — keep dish identity; apply `diningStudioSceneLines` from `src/lib/menu/studio-scene.ts` (warm stone `#C4B5A0`, white coupe plate when plated, square crop, no cutout paste). Batch jobs: `bun scripts/import-chownow-photos.ts` / `polish-remaining-from-chownow.ts`.
+**Menu dining polish** — keep dish identity; apply `buildStudioPrompt` from `src/lib/menu/studio-prompt.ts` (dining scene from `studio-scene.ts`: warm stone `#C4B5A0`, white coupe plate when plated, square crop, no cutout paste). Staff can also polish from `/admin/menu/$dishId`. Batch jobs: `bun scripts/import-chownow-photos.ts` / `polish-remaining-from-chownow.ts`.
 
-**Catering polish** — same stone; hotel pan/tray; `cateringStudioSceneLines`. Batch: `bun scripts/polish-catering-from-dining.ts`.
+**Catering polish** — same stone; hotel pan/tray; `cateringStudioSceneLines` / `buildStudioPrompt` with a Catering section name. Batch: `bun scripts/polish-catering-from-dining.ts`.
 
 **Cutout** — transparent PNG, soft edges, no fringe; see `scripts/regenerate-pasta-club.ts`.
 

@@ -7,6 +7,7 @@ import { restaurantContent } from '@/content/en/restaurant';
 import { lines } from '@/lib/home/home-shared';
 import { menuSections as fallbackMenu } from '@/lib/menu-data';
 import { menuQueryOptions } from '@/lib/menu/menu-api';
+import { geminiStudioQueryOptions } from '@/lib/menu/studio-api';
 import { useStaffSession } from '@/hooks/useStaffSession';
 import { AddDish } from './admin/AddDish';
 import { EditableDish } from './admin/EditableDish';
@@ -56,6 +57,7 @@ export function MenuPage() {
   const { data: menuSections = fallbackMenu } = useQuery(menuQueryOptions);
   const { scrollTarget } = menuRoute.useLoaderData();
   const { isAdmin } = useStaffSession();
+  const { data: gemini } = useQuery({ ...geminiStudioQueryOptions, enabled: isAdmin });
   const baseFilters = useMenuFilters();
   const filters = {
     ...baseFilters,
@@ -136,7 +138,12 @@ export function MenuPage() {
                   {section.items.map((item, index) => {
                     const priority = section.id === filters.sections[0]?.id && index < 4;
                     return isAdmin ? (
-                      <EditableDish key={item.id} item={item} priority={priority} />
+                      <EditableDish
+                        key={item.id}
+                        item={item}
+                        priority={priority}
+                        studioEnabled={gemini?.configured === true}
+                      />
                     ) : (
                       <MenuDishCard key={item.id} item={item} priority={priority} />
                     );
