@@ -43,10 +43,8 @@ export function localMediaPlugin() {
         }
 
         if (!existsSync(file) || !statSync(file).isFile()) {
-          res.statusCode = 404;
-          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-          res.end('Not found');
-          return;
+          // Fall through to the Worker /media/$ route so objects written to local R2 (e.g. gallery/ig/*) load in dev.
+          return next();
         }
 
         res.statusCode = 200;

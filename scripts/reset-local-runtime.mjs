@@ -3,7 +3,7 @@
  * Clears corrupted Miniflare metadata (e.g. mismatched _cf_ALARM schema)
  * without wiping D1 content rows or R2 object bodies.
  */
-import { readdir, unlink, rm } from 'node:fs/promises';
+import { mkdir, readdir, unlink, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,7 +40,8 @@ for (const file of files) {
 const cacheDir = path.join(stateRoot, 'v3/cache');
 try {
   await rm(cacheDir, { recursive: true, force: true });
-  console.log(`removed ${path.relative(root, cacheDir)}`);
+  await mkdir(cacheDir, { recursive: true });
+  console.log(`reset ${path.relative(root, cacheDir)}`);
 } catch {
   /* absent */
 }
