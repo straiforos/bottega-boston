@@ -14,6 +14,7 @@ import {
   setGalleryItemHidden,
   syncGalleryFeed,
 } from '@/lib/gallery/gallery-api';
+import { GalleryAdminPostCard } from './GalleryAdminPostCard';
 
 const t = galleryContent.staff;
 
@@ -127,7 +128,7 @@ export function GalleryAdminPage() {
     <>
       <BottegaHeader />
       <main className="email-page">
-        <div className="email-page-inner">
+        <div className="email-page-inner gallery-admin-page">
           <Display as="h1" size="lg" tone="forest">
             {t.title}
           </Display>
@@ -203,51 +204,20 @@ export function GalleryAdminPage() {
                     </div>
                   </Card>
 
-                  <div className="admin-list">
+                  <div className="gallery-admin-grid">
                     {data.items.length === 0 && <p>{t.noPosts}</p>}
                     {data.items.map((item) => (
-                      <Card key={item.id} variant="white" className="admin-row bt-surface-light">
-                        <div className="gallery-admin-thumb">
-                          {item.url ? <img src={item.url} alt={item.alt || item.caption || ''} /> : null}
-                          <div>
-                            <p className="request-muted">{formatWhen(item.postedAt) ?? ''}</p>
-                            <p>{item.caption || '—'}</p>
-                            {item.permalink && (
-                              <a href={item.permalink} target="_blank" rel="noopener noreferrer">
-                                {t.openPost}
-                              </a>
-                            )}
-                            <label>
-                              {t.alt}
-                              <input
-                                value={altDrafts[item.id] ?? ''}
-                                onChange={(e) => setAltDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
-                                maxLength={200}
-                                aria-describedby={`alt-hint-${item.id}`}
-                              />
-                            </label>
-                            <p id={`alt-hint-${item.id}`} className="request-muted">
-                              {t.altHint}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="admin-row-actions">
-                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void togglePin(item.id)}>
-                            {pinnedIds.includes(item.id) ? t.unpin : t.pin}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() => void toggleHidden(item.id, !item.hidden)}
-                          >
-                            {item.hidden ? t.show : t.hide}
-                          </Button>
-                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void saveAlt(item.id)}>
-                            {t.saveAlt}
-                          </Button>
-                        </div>
-                      </Card>
+                      <GalleryAdminPostCard
+                        key={item.id}
+                        item={item}
+                        pinned={pinnedIds.includes(item.id)}
+                        altDraft={altDrafts[item.id] ?? ''}
+                        busy={busy}
+                        onAltChange={(value) => setAltDrafts((d) => ({ ...d, [item.id]: value }))}
+                        onPin={() => void togglePin(item.id)}
+                        onHide={() => void toggleHidden(item.id, !item.hidden)}
+                        onSaveAlt={() => void saveAlt(item.id)}
+                      />
                     ))}
                   </div>
                 </>

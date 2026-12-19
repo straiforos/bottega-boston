@@ -1,24 +1,52 @@
-.gallery-admin-thumb {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bt-space-md);
-  align-items: flex-start;
-  flex: 1;
+.gallery-admin-page {
+  max-width: calc(var(--bt-space-8) * 12);
+  margin-inline: auto;
+  width: 100%;
+}
+.gallery-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bt-space-lg);
+  align-items: start;
+}
+.gallery-admin-item {
   min-width: 0;
 }
-.gallery-admin-thumb img {
-  width: calc(var(--bt-space-8) * 3);
-  height: calc(var(--bt-space-8) * 4);
-  object-fit: cover;
+.gallery-admin-item[data-hidden='true'] {
+  opacity: 0.55;
+}
+.gallery-admin-photo {
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--bt-surface-container-low);
   border: var(--bt-border-thin) solid var(--bt-terracotta-border);
 }
-.gallery-admin-thumb label {
+.gallery-admin-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery-admin-card {
+  align-items: stretch;
+  text-align: start;
+}
+.gallery-admin-caption {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.gallery-admin-card label {
   display: grid;
   gap: var(--bt-space-2xs);
-  margin-top: var(--bt-space-sm);
 }
-.gallery-admin-thumb input[type='text'],
+.gallery-admin-card input[type='text'],
+.gallery-admin-card input:not([type]),
 .admin-row input[type='number'] {
   font: inherit;
   max-width: 100%;
+}
+@media (max-width: 900px) {
+  .gallery-admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
