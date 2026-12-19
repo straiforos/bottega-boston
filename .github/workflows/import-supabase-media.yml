@@ -31,6 +31,6 @@ jobs:
 
       - name: Upload to R2 bottega-media
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/upload-export-to-r2.mjs

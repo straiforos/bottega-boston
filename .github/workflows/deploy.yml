@@ -13,12 +13,12 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-  TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
+  TF_VAR_cloudflare_account_id: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
   # OpenTofu S3 backend → R2
-  AWS_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.DEST_S3_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.DEST_S3_SECRET_ACCESS_KEY }}
   AWS_EC2_METADATA_DISABLED: 'true'
   TF_STATE_BUCKET: bottega-tfstate
 
@@ -70,7 +70,7 @@ jobs:
         run: |
           ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID secret required}"
           # Prefer the dashboard S3 endpoint secret when it is already the account host.
-          RAW="${{ secrets.S3_ENDPOINT }}"
+          RAW="${{ secrets.DEST_S3_ENDPOINT }}"
           RAW="${RAW%/}"
           if [[ "$RAW" =~ ^https://[a-f0-9]{32}\.r2\.cloudflarestorage\.com$ ]]; then
             ENDPOINT="$RAW"
@@ -85,7 +85,7 @@ jobs:
           set -e
           if [ "$CURL_CODE" -ne 0 ]; then
             echo "::error::R2 S3 endpoint TLS/connect failed (${CURL_OUT})."
-            echo "Confirm CLOUDFLARE_ACCOUNT_ID is the account id from dash.cloudflare.com / R2 Overview"
+            echo "Confirm DEST_CLOUDFLARE_ACCOUNT_ID is the account id from dash.cloudflare.com / R2 Overview"
             echo "(not an R2 access key id). Fresh R2 subscriptions sometimes need hours for the"
             echo "per-account cert; curl -vI ${ENDPOINT} should return HTTP 4xx once ready."
             exit 1
@@ -99,6 +99,11 @@ jobs:
           tofu init -input=false -reconfigure \
             -backend-config="endpoints={s3=\"${R2_S3_ENDPOINT}\"}" \
             -backend-config="use_path_style=true"
+
+      - name: Import existing destination resources
+        run: |
+          export AWS_ENDPOINT_URL_S3="${R2_S3_ENDPOINT}"
+          node scripts/import-cloudflare-state.mjs
 
       # Target only account resources. A full apply with manage_dns=false destroys the
       # Workers custom domain mid-deploy (count=0) and takes bottega.boston down.
@@ -135,8 +140,8 @@ jobs:
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
           # Vite + @cloudflare/vite-plugin emit a no_bundle Worker under dist/server.
           # Deploy that artifact — do not rebundle src/worker.ts (TanStack virtual imports).
           command: deploy --config dist/server/wrangler.json
@@ -151,9 +156,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_WEBHOOK_SECRET: ${{ secrets.RESEND_WEBHOOK_SECRET }}
-          S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
-          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
-          S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          S3_ACCESS_KEY_ID: ${{ secrets.DEST_S3_ACCESS_KEY_ID }}
+          S3_ENDPOINT: ${{ secrets.DEST_S3_ENDPOINT }}
+          S3_SECRET_ACCESS_KEY: ${{ secrets.DEST_S3_SECRET_ACCESS_KEY }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
           R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
