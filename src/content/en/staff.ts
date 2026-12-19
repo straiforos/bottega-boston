@@ -55,6 +55,8 @@ export const staffContent = {
     staffOnly: 'Sign in as Bottega staff to polish photos.',
     notFound: 'That dish is not on the menu.',
     failed: 'Couldn’t polish that photo. Please try again.',
+    quota: 'Photo polish is out of credit. Add funds to the Gemini account, then try again.',
+    safety: 'Gemini blocked that result. Try a different steering note, then generate again.',
     saved: 'Dish photo updated.',
     preparing: 'Preparing photo…',
   },

@@ -26,7 +26,9 @@ describe('parseGeminiImageResponse', () => {
   });
 
   it('throws the API error message', () => {
-    expect(() => parseGeminiImageResponse({ error: { message: 'quota' } }, false, 429)).toThrow('quota');
+    expect(() => parseGeminiImageResponse({ error: { message: 'quota' } }, false, 429)).toThrow(
+      'Gemini HTTP 429: quota',
+    );
   });
 
   it('throws when the candidate has no image', () => {

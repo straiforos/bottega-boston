@@ -47,7 +47,8 @@ export function base64ToBytes(data: string): Uint8Array {
 /** Pull the first image part out of a generateContent JSON body. */
 export function parseGeminiImageResponse(payload: GeminiPayload, httpOk: boolean, status: number): GeminiImageResult {
   if (!httpOk) {
-    throw new Error(payload.error?.message ?? `Gemini HTTP ${status}`);
+    const detail = payload.error?.message?.trim();
+    throw new Error(detail ? `Gemini HTTP ${status}: ${detail}` : `Gemini HTTP ${status}`);
   }
   const candidate = payload.candidates?.[0];
   const parts = candidate?.content?.parts ?? [];

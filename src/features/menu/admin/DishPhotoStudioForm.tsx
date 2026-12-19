@@ -5,6 +5,7 @@ import { staffContent } from '@/content/en/staff';
 import { adminDraftKey } from '@/lib/events/form-draft';
 import { useMediaDraft } from '@/lib/events/media-draft';
 import { buildStudioPrompt, composeStudioPrompt, isCateringSection } from '@/lib/menu/studio-prompt';
+import { studioFailureKind } from '@/lib/gemini/studio-error';
 import { publishStudioPhoto, resolveStudioSourceKey, runDishPolish } from '@/lib/menu/studio-api';
 import { studioSourceUrl } from '@/lib/menu/studio-keys';
 import type { MenuItem } from '@/lib/menu/types';
@@ -70,9 +71,11 @@ export function DishPhotoStudioForm({
       const polished = await runDishPolish(item.id, key, composeStudioPrompt(prompt, steering));
       setResultUrl(polished.url);
       setResultKey(polished.key);
-    } catch {
-      setError(t.failed);
-      show({ message: t.failed, variant: 'danger' });
+    } catch (error) {
+      const kind = studioFailureKind(error);
+      const message = kind === 'quota' ? t.quota : kind === 'safety' ? t.safety : t.failed;
+      setError(message);
+      show({ message, variant: 'danger' });
     } finally {
       setBusy(null);
     }
