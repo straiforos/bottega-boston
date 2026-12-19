@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { config, requireConfig } from './cf-api.mjs';
-import { parseJsonOutput, wrangler } from './wrangler-cmd.mjs';
+import { d1DatabaseId, parseJsonOutput, wrangler } from './wrangler-cmd.mjs';
 
 requireConfig(['sourceApiToken', 'sourceAccountId', 'destApiToken', 'destAccountId']);
 
@@ -26,6 +26,8 @@ const destEnv = {
   CLOUDFLARE_API_TOKEN: config.destApiToken,
   CLOUDFLARE_ACCOUNT_ID: config.destAccountId,
 };
+const sourceD1 = await d1DatabaseId(config.d1Name, sourceEnv);
+const destD1 = await d1DatabaseId(config.d1Name, destEnv);
 
 function sanitizeDump(sql) {
   return sql
@@ -43,9 +45,9 @@ function tableNames(payload) {
     .filter((name) => name && name !== '_cf_KV' && !String(name).startsWith('sqlite_'));
 }
 
-console.log(`Exporting source D1 ${config.d1Name}`);
+console.log(`Exporting source D1 ${config.d1Name} (${sourceD1})`);
 await wrangler(
-  ['d1', 'export', config.d1Name, '--remote', '--skip-confirmation', `--output=${dumpPath}`],
+  ['d1', 'export', sourceD1, '--remote', '--skip-confirmation', `--output=${dumpPath}`],
   sourceEnv,
 );
 writeFileSync(dumpPath, sanitizeDump(readFileSync(dumpPath, 'utf8')));
@@ -54,7 +56,7 @@ const listed = await wrangler(
   [
     'd1',
     'execute',
-    config.d1Name,
+    destD1,
     '--remote',
     '--json',
     '--command',
@@ -70,9 +72,9 @@ if (tables.length) {
   const dropPath = `${dumpPath}.drop.sql`;
   writeFileSync(dropPath, drops);
   console.log(`Dropping ${tables.length} destination table(s) before import`);
-  await wrangler(['d1', 'execute', config.d1Name, '--remote', '--yes', `--file=${dropPath}`], destEnv);
+  await wrangler(['d1', 'execute', destD1, '--remote', '--yes', `--file=${dropPath}`], destEnv);
 }
 
-console.log(`Importing dump into destination D1 ${config.d1Name}`);
-await wrangler(['d1', 'execute', config.d1Name, '--remote', '--yes', `--file=${dumpPath}`], destEnv);
+console.log(`Importing dump into destination D1 ${config.d1Name} (${destD1})`);
+await wrangler(['d1', 'execute', destD1, '--remote', '--yes', `--file=${dumpPath}`], destEnv);
 console.log('D1 copy complete');
