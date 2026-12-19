@@ -11,7 +11,7 @@ export const galleryContent = {
     neverSynced: 'Not synced yet',
     syncError: (message: string) => `Last sync failed: ${message}`,
     postsOnHome: 'Posts on the home page',
-    postsHint: 'Newest posts fill the grid after any pins. Default is 10.',
+    postsHint: 'Newest posts fill the strip after any pins. Default is 10.',
     saveSettings: 'Save settings',
     pin: 'Pin',
     unpin: 'Unpin',
@@ -22,6 +22,6 @@ export const galleryContent = {
     saveAlt: 'Save alt',
     openPost: 'Open on Instagram',
     noPosts: 'No synced posts yet. Sync after the Feedframer key is configured.',
-    setupHint: 'Connect the Instagram account in Feedframer, then sync here. The home gallery keeps Bottega styling.',
+    setupHint: 'Connect the Instagram account in Feedframer, then sync here. The home strip keeps Bottega styling.',
   },
 } as const;

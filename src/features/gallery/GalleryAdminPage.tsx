@@ -24,7 +24,7 @@ function formatWhen(iso: string | null | undefined) {
   return date.toLocaleString();
 }
 
-/** Staff Feedframer gallery status and which posts appear on the home grid. */
+/** Staff Feedframer gallery status and which posts appear on the home strip. */
 export function GalleryAdminPage() {
   const { isAdmin, ready } = useStaffSession();
   const navigate = useNavigate();

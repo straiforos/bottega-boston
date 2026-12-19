@@ -16,7 +16,7 @@ export function GalleryTile({ item }: { item: GalleryItem }) {
     <img
       src={item.versions[0]?.url ?? item.url}
       srcSet={srcSet}
-      sizes="(max-width: 900px) 100vw, 50vw"
+      sizes="(max-width: 900px) 50vw, 25vw"
       loading="lazy"
       decoding="async"
       alt={item.alt}
