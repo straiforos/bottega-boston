@@ -39,7 +39,7 @@ export function DishPhotoStudio({ dishId }: { dishId: string }) {
   return (
     <>
       <BottegaHeader />
-      <main className="email-page">
+      <main className="email-page dish-studio-page">
         <div className="email-page-inner dish-studio">
           <div>
             <Button variant="ghost" size="sm" onClick={close}>

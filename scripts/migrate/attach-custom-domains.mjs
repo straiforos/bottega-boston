@@ -9,7 +9,7 @@ import { cf, config, findZone, requireConfig } from './cf-api.mjs';
 
 requireConfig(['apiToken', 'accountId']);
 
-const zone = await findZone(cf);
+const zone = await findZone(cf, config.zoneName, config.accountId);
 if (!zone) {
   console.error(`Zone ${config.zoneName} not found`);
   process.exit(1);

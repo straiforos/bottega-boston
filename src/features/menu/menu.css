@@ -230,6 +230,12 @@
   align-items: center;
   gap: var(--bt-space-xs);
 }
+.dish-studio-page {
+  padding-bottom: calc(var(--sticky-action-bar-height, 5.5rem) + var(--bt-space-lg));
+}
+body:has(.dish-studio-page) .footer {
+  padding-bottom: calc(var(--bt-space-xl) + var(--sticky-action-bar-height, 5.5rem));
+}
 .dish-studio-form {
   display: grid;
   gap: var(--bt-space-md);
@@ -243,17 +249,78 @@
   display: grid;
   gap: var(--bt-space-xs);
 }
-.dish-studio-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--bt-space-sm);
+.dish-studio-frame {
+  position: relative;
+  width: 100%;
+  max-width: 20rem;
+}
+.dish-studio-placeholder,
+.dish-studio-busy {
+  aspect-ratio: 1;
+  background: var(--bt-parchment);
+}
+.dish-studio-busy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bt-cream) 72%, transparent);
 }
 @media (min-width: 901px) {
   .dish-studio-compare {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .dish-studio-compare img {
+  .dish-studio-compare img,
+  .dish-studio-frame {
     max-width: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dish-studio > * {
+    animation: dish-studio-in var(--bt-duration-snackbar) ease-out both;
+  }
+  .dish-studio > *:nth-child(2) {
+    animation-delay: var(--bt-duration);
+  }
+  .dish-studio > *:nth-child(3) {
+    animation-delay: calc(var(--bt-duration) * 2);
+  }
+  .dish-studio > *:nth-child(4) {
+    animation-delay: calc(var(--bt-duration) * 3);
+  }
+  .dish-studio-compare figure.is-ready {
+    animation: dish-studio-in var(--bt-duration-snackbar) ease-out;
+  }
+  .dish-studio-busy::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 30%,
+      color-mix(in srgb, var(--bt-mustard) 45%, transparent) 50%,
+      transparent 70%
+    );
+    animation: dish-studio-sheen calc(var(--bt-duration-snackbar) * 6) linear infinite;
+  }
+}
+@keyframes dish-studio-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--bt-space-sm));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dish-studio-sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
   }
 }
 /* User-requested red delete action: the library has no danger button variant. */

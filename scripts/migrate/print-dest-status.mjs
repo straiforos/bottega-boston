@@ -15,7 +15,7 @@ const host = subdomain?.subdomain
   : '(workers.dev subdomain unavailable)';
 console.log(`Destination Worker URL: ${host}`);
 
-const zone = await findZone(cf);
+const zone = await findZone(cf, config.zoneName, config.accountId);
 if (!zone) {
   console.log(`Destination zone ${config.zoneName} is not on this account yet`);
 } else {

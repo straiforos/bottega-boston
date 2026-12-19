@@ -50,6 +50,8 @@ export const staffContent = {
     save: 'Save photo',
     saving: 'Saving photo…',
     discard: 'Discard',
+    actions: 'Studio actions',
+    ready: 'Photo polished. Review it, then save.',
     missingPhoto: 'Add a photo before opening the studio.',
     notConfigured: 'Photo polish is not configured.',
     staffOnly: 'Sign in as Bottega staff to polish photos.',

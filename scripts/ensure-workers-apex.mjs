@@ -43,8 +43,10 @@ async function cf(path, init = {}) {
 const domains = await cf(`/accounts/${accountId}/workers/domains`);
 const attachedList = Array.isArray(domains) ? domains : [];
 
-const zones = await cf(`/zones?name=${encodeURIComponent(zoneName)}`);
-const zone = zones[0];
+const zones = await cf(
+  `/zones?name=${encodeURIComponent(zoneName)}&account.id=${encodeURIComponent(accountId)}`,
+);
+const zone = (Array.isArray(zones) ? zones : []).find((z) => z.account?.id === accountId);
 if (!zone) {
   console.error(`Zone ${zoneName} not found`);
   process.exit(1);

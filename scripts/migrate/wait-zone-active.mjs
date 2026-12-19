@@ -7,13 +7,13 @@
  */
 import { cf, config, findZone, requireConfig } from './cf-api.mjs';
 
-requireConfig(['apiToken']);
+requireConfig(['apiToken', 'accountId']);
 
 const timeoutMs = config.zoneWaitSeconds * 1000;
 const started = Date.now();
 
 for (;;) {
-  const zone = await findZone(cf);
+  const zone = await findZone(cf, config.zoneName, config.accountId);
   if (!zone) {
     console.error(`Zone ${config.zoneName} not found on the destination account`);
     process.exit(1);

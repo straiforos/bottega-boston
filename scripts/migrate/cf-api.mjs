@@ -94,7 +94,11 @@ export async function cfPaginate(request, path) {
   }
 }
 
-export async function findZone(request, zoneName = config.zoneName) {
-  const zones = await request(`/zones?name=${encodeURIComponent(zoneName)}`);
-  return Array.isArray(zones) ? zones[0] : undefined;
+export async function findZone(request, zoneName = config.zoneName, accountId = '') {
+  const params = new URLSearchParams({ name: zoneName });
+  if (accountId) params.set('account.id', accountId);
+  const zones = await request(`/zones?${params}`);
+  const list = Array.isArray(zones) ? zones : [];
+  if (!accountId) return list[0];
+  return list.find((zone) => zone.account?.id === accountId);
 }

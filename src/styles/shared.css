@@ -197,3 +197,97 @@ a:focus-visible {
   gap: var(--bt-space-sm);
   align-content: start;
 }
+
+.busy-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--bt-icon-size);
+  height: var(--bt-icon-size);
+}
+.busy-mark--sm {
+  width: calc(var(--bt-icon-size) * 0.5);
+  height: calc(var(--bt-icon-size) * 0.5);
+}
+.busy-mark__ring {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: var(--bt-border-width) solid var(--bt-outline-variant);
+  border-top-color: var(--bt-forest);
+  border-radius: var(--bt-radius-pill);
+}
+.busy-mark__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .busy-mark__ring {
+    animation: busy-mark-spin calc(var(--bt-duration) * 4) linear infinite;
+  }
+}
+@keyframes busy-mark-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.sticky-action-bar {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bt-cream);
+  color: var(--bt-ink);
+  border-top: var(--bt-border-width) solid var(--bt-terracotta);
+  padding: var(--bt-space-sm) var(--bt-margin);
+  padding-bottom: calc(var(--bt-space-sm) + env(safe-area-inset-bottom, 0px));
+}
+.sticky-action-bar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bt-space-sm);
+}
+.sticky-action-bar__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bt-space-sm);
+  margin: 0;
+  font-size: var(--bt-text-sm);
+  color: var(--bt-forest);
+}
+.sticky-action-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bt-space-sm);
+  margin-inline-start: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sticky-action-bar {
+    animation: sticky-action-bar-in var(--bt-duration-snackbar) ease-out;
+  }
+}
+@keyframes sticky-action-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--bt-space-sm));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+body:has(.sticky-action-bar) .bt-snackbar-region {
+  bottom: calc(var(--sticky-action-bar-height, 5.5rem) + var(--bt-space-4));
+}
+@media (min-width: 900px) {
+  body:has(.sticky-action-bar) .bt-snackbar-region {
+    bottom: calc(var(--sticky-action-bar-height, 5.5rem) + var(--bt-space-5));
+  }
+}

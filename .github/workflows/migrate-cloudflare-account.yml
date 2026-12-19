@@ -70,7 +70,9 @@ jobs:
       - name: Copy DNS onto the pending destination zone
         env:
           SOURCE_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SOURCE_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DEST_CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          DEST_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/migrate/copy-zone-dns.mjs
       - name: Copy R2 media
         env:
@@ -226,6 +228,7 @@ jobs:
       - name: Wait for destination zone Active
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.DEST_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEST_CLOUDFLARE_ACCOUNT_ID }}
         run: |
           echo "Switch Namecheap nameservers now if you have not already."
           node scripts/migrate/print-dest-status.mjs
