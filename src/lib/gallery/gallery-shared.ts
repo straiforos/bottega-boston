@@ -78,7 +78,7 @@ export function buildGalleryItems(rows: GalleryRow[]): GalleryItem[] {
 }
 
 /**
- * Public strip from Instagram sync: hide, pin, then newest, capped at limit.
+ * Public grid from Instagram sync: hide, pin, then newest, capped at limit.
  * When no Instagram rows exist, falls back to bundled/manual tiles.
  */
 export function resolvePublicGallery(rows: GalleryRow[], settings: GallerySettings): GalleryItem[] {
