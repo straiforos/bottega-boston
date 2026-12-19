@@ -29,8 +29,7 @@ export function createFeedframerAdapter(apiKey: string): GalleryFeedPort {
 
     async fetchStills(limit: number): Promise<GalleryFeedStill[]> {
       if (!key) throw new Error('FEEDFRAMER_API_KEY is not configured');
-      // Request extra so VIDEO/REELS can be skipped while still filling the sync pool.
-      const me = await fetchMe(Math.min(100, Math.max(limit * 2, limit)));
+      const me = await fetchMe(Math.min(100, Math.max(1, limit)));
       return mapFeedframerStills(me.posts ?? [], limit);
     },
   };

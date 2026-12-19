@@ -93,6 +93,26 @@ describe('gallery rules', () => {
     expect(items.every((i) => i.caption === '')).toBe(true);
   });
 
+  it('keeps synced video rows playable with their poster', () => {
+    const items = resolvePublicGallery(
+      [
+        ig({
+          id: 'clip',
+          instagram_id: '9',
+          media_type: 'video',
+          media_url: '/media/gallery/ig/9.mp4',
+          poster_url: '/media/gallery/ig/9-poster.jpg',
+        }),
+      ],
+      { limit: 10, pinnedIds: [] },
+    );
+    expect(items[0]).toMatchObject({
+      type: 'video',
+      url: '/media/gallery/ig/9.mp4',
+      poster: '/media/gallery/ig/9-poster.jpg',
+    });
+  });
+
   it('builds alt from the caption when staff left it blank', () => {
     expect(altFromCaption('Hello world. More text.')).toBe('Hello world.');
     const items = resolvePublicGallery([ig({ alt: '', caption: 'Sunday lunch at Bottega.' })], {

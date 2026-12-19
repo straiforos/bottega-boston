@@ -12,12 +12,22 @@ const post = (over: Partial<FeedframerPost>): FeedframerPost => ({
 });
 
 describe('mapFeedframerStills', () => {
-  it('keeps images and carousels, skips video and reels', () => {
-    const stills = mapFeedframerStills(
+  it('keeps images, carousels, and videos', () => {
+    const items = mapFeedframerStills(
       [
         post({ id: 'img', mediaType: 'IMAGE' }),
-        post({ id: 'vid', mediaType: 'VIDEO', mediaUrl: 'https://cdn.feedframer.com/a.mp4' }),
-        post({ id: 'reel', mediaType: 'REELS', mediaUrl: 'https://cdn.feedframer.com/r.mp4' }),
+        post({
+          id: 'vid',
+          mediaType: 'VIDEO',
+          mediaUrl: 'https://cdn.feedframer.com/a.mp4',
+          thumbnailUrl: 'https://cdn.feedframer.com/a.jpg',
+        }),
+        post({
+          id: 'reel',
+          mediaType: 'REELS',
+          mediaUrl: 'https://cdn.feedframer.com/r.mp4',
+          thumbnailUrl: 'https://cdn.feedframer.com/r.jpg',
+        }),
         post({
           id: 'car',
           mediaType: 'CAROUSEL_ALBUM',
@@ -26,8 +36,54 @@ describe('mapFeedframerStills', () => {
       ],
       30,
     );
-    expect(stills.map((s) => s.externalId)).toEqual(['img', 'car']);
-    expect(stills[1]?.mediaUrl).toBe('https://cdn.feedframer.com/first.jpg');
+    expect(items.map((item) => item.externalId)).toEqual(['img', 'vid', 'reel', 'car']);
+    expect(items[1]).toMatchObject({
+      kind: 'video',
+      mediaUrl: 'https://cdn.feedframer.com/a.mp4',
+      posterUrl: 'https://cdn.feedframer.com/a.jpg',
+    });
+    expect(items[3]?.mediaUrl).toBe('https://cdn.feedframer.com/first.jpg');
+  });
+
+  it('uses the thumbnail still when Instagram withheld the video file', () => {
+    const items = mapFeedframerStills(
+      [
+        post({
+          id: 'vid',
+          mediaType: 'VIDEO',
+          mediaUrl: 'https://cdn.feedframer.com/a.jpg',
+          thumbnailUrl: 'https://cdn.feedframer.com/thumb.jpg',
+        }),
+      ],
+      10,
+    );
+    expect(items).toEqual([
+      expect.objectContaining({
+        externalId: 'vid',
+        kind: 'image',
+        mediaUrl: 'https://cdn.feedframer.com/thumb.jpg',
+        posterUrl: null,
+      }),
+    ]);
+  });
+
+  it('treats a carousel whose first item is video as a video', () => {
+    const items = mapFeedframerStills(
+      [
+        post({
+          id: 'car',
+          mediaType: 'CAROUSEL_ALBUM',
+          mediaUrl: 'https://cdn.feedframer.com/first.mp4',
+          thumbnailUrl: 'https://cdn.feedframer.com/first.jpg',
+        }),
+      ],
+      10,
+    );
+    expect(items[0]).toMatchObject({
+      kind: 'video',
+      mediaUrl: 'https://cdn.feedframer.com/first.mp4',
+      posterUrl: 'https://cdn.feedframer.com/first.jpg',
+    });
   });
 
   it('respects the limit', () => {
@@ -37,10 +93,7 @@ describe('mapFeedframerStills', () => {
 
   it('drops posts missing required fields', () => {
     expect(
-      mapFeedframerStills(
-        [post({ permalink: null }), post({ mediaUrl: '' }), post({ id: 'ok' })],
-        10,
-      ),
+      mapFeedframerStills([post({ permalink: null }), post({ mediaUrl: '' }), post({ id: 'ok' })], 10),
     ).toHaveLength(1);
   });
 });

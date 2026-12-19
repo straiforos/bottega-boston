@@ -69,7 +69,7 @@ export const fetchGalleryAdmin = createServerFn({ method: 'GET' })
       items: igRows.map((r) => ({
         id: r.id,
         instagramId: r.instagram_id!,
-        url: r.media_url ?? '',
+        url: r.media_type === 'video' ? (r.poster_url ?? r.media_url ?? '') : (r.media_url ?? ''),
         alt: r.alt,
         caption: r.caption,
         permalink: r.permalink,
